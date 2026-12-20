@@ -4,6 +4,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Drawing;
+using System.Drawing.Text;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -25,8 +27,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("PontLAN")]
 [assembly: AssemblyProduct("PontLAN")]
 [assembly: AssemblyDescription("Temporary, code-protected network drive between two PCs on the same LAN")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.0.6.0")]
+[assembly: AssemblyFileVersion("1.0.6.0")]
 
 namespace PontLAN
 {
@@ -694,22 +696,48 @@ namespace PontLAN
 
         static readonly Dictionary<string, string[]> Map = new Dictionary<string, string[]>
         {
+            { "subtitle", new[] { "Temporary network drive between two PCs", "Lecteur réseau temporaire entre deux PC" } },
+            { "tile_server_title", new[] { "Share this PC", "Partager ce PC" } },
+            { "tile_server_desc", new[] { "Show a code and let another PC open a folder or a drive of this one.", "Affichez un code et laissez un autre PC ouvrir un dossier ou un disque de celui-ci." } },
+            { "tile_client_title", new[] { "Connect to a PC", "Se connecter à un PC" } },
+            { "tile_client_desc", new[] { "Type the code shown on the other PC: its files appear as a drive.", "Saisissez le code affiché sur l'autre PC : ses fichiers apparaissent comme un lecteur." } },
+            { "footer", new[] { "Beta version  ·  Local network only", "Version bêta  ·  Réseau local uniquement" } },
+            { "srv_card_what", new[] { "What to share", "Que partager" } },
+            { "srv_readonly_t", new[] { "Read-only", "Lecture seule" } },
+            { "srv_readonly_d", new[] { "The receiver can copy, but not move or delete.", "Le receveur peut copier, mais ni déplacer ni supprimer." } },
+            { "srv_compress_t", new[] { "Compression", "Compression" } },
+            { "srv_compress_d", new[] { "Faster for documents, useless for photos and videos.", "Plus rapide pour les documents, inutile pour photos et vidéos." } },
+            { "srv_addr_hint", new[] { "The receiver types one of them. Click to copy.", "Le receveur en saisit une. Cliquez pour copier." } },
+            { "srv_card_wifi", new[] { "Direct Wi-Fi", "Wi-Fi direct" } },
+            { "srv_wifi_desc", new[] { "The two PCs talk directly, without the router.", "Les deux PC communiquent directement, sans la box." } },
+            { "srv_no_code_yet", new[] { "Start sharing to get a code and the addresses.", "Démarrez le partage pour obtenir le code et les adresses." } },
+            { "copied", new[] { "Copied!", "Copié !" } },
+            { "cli_card_server", new[] { "Server", "Serveur" } },
+            { "cli_asadmin_d", new[] { "Asks for an administrator password of the server.", "Demande un mot de passe administrateur du serveur." } },
+            { "cli_card_drive", new[] { "Drive", "Lecteur" } },
+            { "cli_no_drive", new[] { "No drive yet", "Aucun lecteur" } },
+            { "cli_no_drive_d", new[] { "Connect to a server to see its files here.", "Connectez-vous à un serveur pour voir ses fichiers." } },
+            { "badge_admin", new[] { "Administrator", "Administrateur" } },
+            { "badge_direct", new[] { "Direct Wi-Fi {0}", "Wi-Fi direct {0}" } },
+            { "badge_router", new[] { "Via router", "Via la box" } },
+            { "adm_header", new[] { "Administrator access", "Accès administrateur" } },
+            { "adm_warn_title", new[] { "Full rights on the server", "Tous les droits sur le serveur" } },
             { "app_question", new[] { "What do you want to do on this PC?", "Que voulez-vous faire sur ce PC ?" } },
             { "start_server", new[] { "Share this PC  (server)", "Partager ce PC  (serveur)" } },
             { "start_client", new[] { "Connect to a PC  (receiver)", "Se connecter à un PC  (receveur)" } },
             { "language", new[] { "Language", "Langue" } },
 
             { "srv_title", new[] { "PontLAN - Server", "PontLAN - Serveur" } },
-            { "srv_folder", new[] { "Folder or drive to share", "Dossier ou disque à partager" } },
+            { "srv_folder", new[] { "Folder or drive", "Dossier ou disque" } },
             { "srv_browse", new[] { "Browse...", "Parcourir..." } },
             { "srv_readonly", new[] { "Read-only (receiver can copy, not move or delete)", "Lecture seule (copier oui, déplacer ou supprimer non)" } },
             { "srv_compress", new[] { "Compression (helps documents, not photos/videos)", "Compression (utile pour documents, pas photos/vidéos)" } },
             { "srv_start", new[] { "Start sharing", "Démarrer le partage" } },
-            { "srv_hotspot_on", new[] { "Create direct Wi-Fi (hotspot)", "Créer un Wi-Fi direct (point d'accès)" } },
-            { "srv_hotspot_off", new[] { "Stop direct Wi-Fi", "Arrêter le Wi-Fi direct" } },
-            { "srv_hotspot_busy", new[] { "Working on the direct Wi-Fi...", "Wi-Fi direct en cours..." } },
-            { "srv_hotspot_info", new[] { "Direct Wi-Fi: {0}    Password: {1}    ({2})", "Wi-Fi direct : {0}    Mot de passe : {1}    ({2})" } },
-            { "srv_addr", new[] { "Address of this PC (the receiver picks one)", "Adresse de ce PC (le receveur en choisit une)" } },
+            { "srv_hotspot_on", new[] { "Create", "Créer" } },
+            { "srv_hotspot_off", new[] { "Stop", "Arrêter" } },
+            { "srv_hotspot_busy", new[] { "Please wait...", "Patientez..." } },
+            { "srv_hotspot_info", new[] { "Wi-Fi: {0}\nPassword: {1}    ·    {2}", "Wi-Fi : {0}\nMot de passe : {1}    ·    {2}" } },
+            { "srv_addr", new[] { "Address of this PC", "Adresse de ce PC" } },
             { "srv_code", new[] { "Temporary code", "Code temporaire" } },
             { "srv_end", new[] { "End transfer", "Terminer le transfert" } },
             { "kind_direct", new[] { "direct cable", "câble direct" } },
@@ -775,11 +803,11 @@ namespace PontLAN
 
             { "cli_title", new[] { "PontLAN - Receiver", "PontLAN - Receveur" } },
             { "cli_addr", new[] { "Address shown on the server", "Adresse affichée sur le serveur" } },
-            { "cli_asadmin", new[] { "Connect as administrator of the server", "Se connecter en administrateur du serveur" } },
+            { "cli_asadmin", new[] { "Connect as administrator", "Se connecter en administrateur" } },
             { "cli_connect", new[] { "Connect", "Se connecter" } },
             { "cli_open", new[] { "Open drive", "Ouvrir le lecteur" } },
             { "cli_admin", new[] { "Administrator access...", "Accès administrateur..." } },
-            { "cli_hint", new[] { "Access denied on a folder? Right-click it > Show more options > Open with administrator access.  Or click Administrator access below.", "Accès refusé sur un dossier ? Clic droit dessus > Afficher plus d'options > Ouvrir avec l'accès administrateur.  Ou cliquez sur Accès administrateur ci-dessous." } },
+            { "cli_hint", new[] { "Access denied on a folder?\nRight-click it > Show more options > Open with administrator access, or click Administrator access.", "Accès refusé sur un dossier ?\nClic droit dessus > Afficher plus d'options > Ouvrir avec l'accès administrateur, ou cliquez sur Accès administrateur." } },
             { "cli_verb", new[] { "Open with administrator access (PontLAN)", "Ouvrir avec l'accès administrateur (PontLAN)" } },
 
             { "cst_idle", new[] { "Not connected.", "Non connecté." } },
@@ -819,8 +847,8 @@ namespace PontLAN
             { "tray_admin_text", new[] { "Drive {0}: now has administrator rights on the server.", "Le lecteur {0}: a maintenant les droits administrateur sur le serveur." } },
 
             { "adm_title", new[] { "PontLAN - Administrator access", "PontLAN - Accès administrateur" } },
-            { "adm_warn", new[] { "Type an administrator account of the SERVER PC. While connected, this PC will have full administrator rights over the server's files.", "Saisissez un compte administrateur du PC SERVEUR. Pendant la connexion, ce PC aura tous les droits administrateur sur les fichiers du serveur." } },
-            { "adm_account", new[] { "Account (name, or e-mail for a Microsoft account)", "Compte (nom, ou e-mail pour un compte Microsoft)" } },
+            { "adm_warn", new[] { "While connected, this PC will have full administrator rights over the server's files.", "Pendant la connexion, ce PC aura tous les droits administrateur sur les fichiers du serveur." } },
+            { "adm_account", new[] { "Server administrator account (name or Microsoft e-mail)", "Compte administrateur du serveur (nom ou e-mail Microsoft)" } },
             { "adm_password", new[] { "Password (not the PIN)", "Mot de passe (pas le code PIN)" } },
             { "adm_ok", new[] { "Unlock", "Déverrouiller" } },
             { "adm_cancel", new[] { "Cancel", "Annuler" } },
@@ -874,18 +902,9 @@ namespace PontLAN
             catch { }
         }
 
-        public static ComboBox NewPicker(Action changed)
+        public static System.Windows.Forms.Control NewPicker(Action changed)
         {
-            var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-            combo.Items.Add("English");
-            combo.Items.Add("Français");
-            combo.SelectedIndex = Fr ? 1 : 0;
-            combo.SelectedIndexChanged += delegate
-            {
-                Set(combo.SelectedIndex == 1);
-                changed();
-            };
-            return combo;
+            return new LangPicker(changed);
         }
     }
 
@@ -1104,16 +1123,23 @@ if ($old -ne '') {
             f.AutoScaleMode = AutoScaleMode.Dpi;
             f.ClientSize = new Size(w, h);
             f.StartPosition = FormStartPosition.CenterScreen;
-            f.FormBorderStyle = FormBorderStyle.FixedDialog;
+            f.FormBorderStyle = FormBorderStyle.FixedSingle;
             f.MaximizeBox = false;
-            f.Font = new Font("Segoe UI", 9.75F);
+            f.Font = Theme.Ui(9.75f);
             try { f.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            f.HandleCreated += delegate { Theme.TitleBar(f); };
+        }
+
+        public static void AddLanguage(Form f, int x, Action changed)
+        {
+            Add(f, L.NewPicker(changed), x, 24, 152, 34);
         }
 
         public static void Done(Form f)
         {
             f.ResumeLayout(false);
             f.PerformLayout();
+            Theme.Apply(f);
         }
 
         public static T Add<T>(Control parent, T c, int x, int y, int w, int h) where T : Control
@@ -1139,45 +1165,1034 @@ if ($old -ne '') {
         }
     }
 
+    enum InfoKind { Neutral, Info, Success, Warning, Error }
+
+    enum ButtonKind { Standard, Primary, Danger }
+
+    static class Glyphs
+    {
+        public const string Share = "\uE72D";
+        public const string MapDrive = "\uE8CE";
+        public const string Folder = "\uE8B7";
+        public const string FolderOpen = "\uE838";
+        public const string Wifi = "\uE701";
+        public const string Shield = "\uE83D";
+        public const string Copy = "\uE8C8";
+        public const string Globe = "\uE774";
+        public const string Play = "\uE768";
+        public const string Stop = "\uE71A";
+        public const string Info = "\uE946";
+        public const string Warning = "\uE7BA";
+        public const string Error = "\uE783";
+        public const string Completed = "\uE930";
+        public const string Sync = "\uE895";
+        public const string Link = "\uE71B";
+        public const string Key = "\uE8D7";
+    }
+
+    static class Theme
+    {
+        public static bool Dark;
+        public static Color Bg, Card, Border, Text, SubText, Accent, AccentHover, AccentPressed, OnAccent;
+        public static Color Field, FieldBorder, Control, ControlHover, ControlPressed, DisabledBg, DisabledText;
+        public static Color Success, SuccessBg, Danger, DangerBg, DangerHover, Warning, WarningBg, InfoBg, Well;
+        public static string UiFontName = "Segoe UI", SemiboldFontName, MonoFontName = "Consolas", IconFontName;
+        static readonly Dictionary<string, Font> Fonts = new Dictionary<string, Font>();
+
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        public static void Init()
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using (var col = new InstalledFontCollection())
+                {
+                    foreach (var f in col.Families) names.Add(f.Name);
+                }
+            }
+            catch { }
+            UiFontName = names.Contains("Segoe UI") ? "Segoe UI" : SystemFonts.MessageBoxFont.FontFamily.Name;
+            SemiboldFontName = names.Contains("Segoe UI Semibold") ? "Segoe UI Semibold" : null;
+            if (names.Contains("Cascadia Mono")) MonoFontName = "Cascadia Mono";
+            else if (names.Contains("Consolas")) MonoFontName = "Consolas";
+            else MonoFontName = FontFamily.GenericMonospace.Name;
+            if (names.Contains("Segoe Fluent Icons")) IconFontName = "Segoe Fluent Icons";
+            else if (names.Contains("Segoe MDL2 Assets")) IconFontName = "Segoe MDL2 Assets";
+            else IconFontName = null;
+            SetDark(ReadSystemDark());
+        }
+
+        public static bool ReadSystemDark()
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    object v = k == null ? null : k.GetValue("AppsUseLightTheme");
+                    if (v is int) return (int)v == 0;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        static Color Hex(int rgb)
+        {
+            return Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+        }
+
+        public static void SetDark(bool dark)
+        {
+            Dark = dark;
+            if (dark)
+            {
+                Bg = Hex(0x202020); Card = Hex(0x2B2B2B); Border = Hex(0x3A3A3A); Text = Hex(0xFFFFFF); SubText = Hex(0xC5C5C5);
+                Accent = Hex(0x60CDFF); AccentHover = Hex(0x5ABCEB); AccentPressed = Hex(0x52A9D3); OnAccent = Hex(0x000000);
+                Field = Hex(0x2D2D2D); FieldBorder = Hex(0x444444); Control = Hex(0x323232); ControlHover = Hex(0x3A3A3A); ControlPressed = Hex(0x2A2A2A);
+                DisabledBg = Hex(0x2A2A2A); DisabledText = Hex(0x7A7A7A);
+                Success = Hex(0x6CCB5F); SuccessBg = Hex(0x393D1B); Danger = Hex(0xFF99A4); DangerBg = Hex(0x442726); DangerHover = Hex(0x55302F);
+                Warning = Hex(0xFCE100); WarningBg = Hex(0x433519); InfoBg = Hex(0x1F2D38); Well = Hex(0x1F1F1F);
+            }
+            else
+            {
+                Bg = Hex(0xF3F3F3); Card = Hex(0xFFFFFF); Border = Hex(0xE3E3E3); Text = Hex(0x1B1B1B); SubText = Hex(0x5F5F5F);
+                Accent = Hex(0x005FB8); AccentHover = Hex(0x1A6FC0); AccentPressed = Hex(0x3380C6); OnAccent = Hex(0xFFFFFF);
+                Field = Hex(0xFFFFFF); FieldBorder = Hex(0xCFCFCF); Control = Hex(0xFBFBFB); ControlHover = Hex(0xF3F3F3); ControlPressed = Hex(0xEDEDED);
+                DisabledBg = Hex(0xF0F0F0); DisabledText = Hex(0xA3A3A3);
+                Success = Hex(0x0F7B0F); SuccessBg = Hex(0xDFF6DD); Danger = Hex(0xC42B1C); DangerBg = Hex(0xFDE7E9); DangerHover = Hex(0xFAD5D8);
+                Warning = Hex(0x9D5D00); WarningBg = Hex(0xFFF4CE); InfoBg = Hex(0xEAF2FB); Well = Hex(0xF5F5F5);
+            }
+        }
+
+        static Font Cached(string key, Func<Font> make)
+        {
+            Font f;
+            if (!Fonts.TryGetValue(key, out f))
+            {
+                f = make();
+                Fonts[key] = f;
+            }
+            return f;
+        }
+
+        public static Font Ui(float size)
+        {
+            return Cached("ui" + size, () => new Font(UiFontName, size));
+        }
+
+        public static Font Semibold(float size)
+        {
+            return Cached("sb" + size, () => SemiboldFontName != null ? new Font(SemiboldFontName, size) : new Font(UiFontName, size, FontStyle.Bold));
+        }
+
+        public static Font Mono(float size, bool bold)
+        {
+            return Cached("mo" + size + bold, () => new Font(MonoFontName, size, bold ? FontStyle.Bold : FontStyle.Regular));
+        }
+
+        public static Font Icons(float size)
+        {
+            if (IconFontName == null) return null;
+            return Cached("ic" + size, () => new Font(IconFontName, size));
+        }
+
+        public static float Scale(Graphics g)
+        {
+            return g.DpiX / 96f;
+        }
+
+        public static float Scale(System.Windows.Forms.Control c)
+        {
+            using (var g = c.CreateGraphics()) return g.DpiX / 96f;
+        }
+
+        public static GraphicsPath Round(RectangleF r, float radius)
+        {
+            var p = new GraphicsPath();
+            float d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+            if (d <= 0.5f)
+            {
+                p.AddRectangle(r);
+                return p;
+            }
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        public static void FillRound(Graphics g, RectangleF r, float radius, Color fill, Color border)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var path = Round(r, radius))
+            {
+                using (var b = new SolidBrush(fill)) g.FillPath(b, path);
+                if (border != Color.Empty)
+                {
+                    using (var pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                }
+            }
+        }
+
+        public static Color Surface(System.Windows.Forms.Control c)
+        {
+            for (var p = c.Parent; p != null; p = p.Parent)
+            {
+                if (p is CardPanel) return Card;
+                if (p is Form) return Bg;
+            }
+            return Bg;
+        }
+
+        public static void TitleBar(Form f)
+        {
+            if (!f.IsHandleCreated) return;
+            try
+            {
+                int on = Dark ? 1 : 0;
+                if (DwmSetWindowAttribute(f.Handle, 20, ref on, 4) != 0) DwmSetWindowAttribute(f.Handle, 19, ref on, 4);
+                int caption = Bg.R | (Bg.G << 8) | (Bg.B << 16);
+                DwmSetWindowAttribute(f.Handle, 35, ref caption, 4);
+                int text = Text.R | (Text.G << 8) | (Text.B << 16);
+                DwmSetWindowAttribute(f.Handle, 36, ref text, 4);
+            }
+            catch { }
+        }
+
+        public static void Apply(System.Windows.Forms.Control c)
+        {
+            if (c is Form)
+            {
+                c.BackColor = Bg;
+                c.ForeColor = Text;
+                TitleBar((Form)c);
+            }
+            else if (c is TextBox || c is ComboBox)
+            {
+                c.BackColor = Field;
+                c.ForeColor = Text;
+            }
+            else if (c is Label)
+            {
+                c.BackColor = Surface(c);
+                string tag = c.Tag as string;
+                c.ForeColor = tag == "sub" ? SubText : tag == "accent" ? Accent : tag == "danger" ? Danger : Text;
+            }
+            else if (c is CardPanel)
+            {
+                c.BackColor = Card;
+            }
+            else if (c is FieldBox)
+            {
+                c.BackColor = Field;
+            }
+            foreach (System.Windows.Forms.Control child in c.Controls) Apply(child);
+            c.Invalidate();
+        }
+
+        public static void Draw(Graphics g, string text, Font font, Rectangle r, Color fore, Color back, TextFormatFlags flags)
+        {
+            if (font == null || string.IsNullOrEmpty(text)) return;
+            TextRenderer.DrawText(g, text, font, r, fore, back, flags | TextFormatFlags.NoPadding);
+        }
+    }
+
+    class CardPanel : Panel
+    {
+        public CardPanel()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 8 * s, Theme.Card, Theme.Border);
+        }
+    }
+
+    class FluentButton : System.Windows.Forms.Control, IButtonControl
+    {
+        public ButtonKind Kind;
+        public string Glyph;
+        bool hover, pressed, isDefault;
+        DialogResult result;
+
+        public FluentButton()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.StandardClick, true);
+            TabStop = true;
+        }
+
+        public DialogResult DialogResult
+        {
+            get { return result; }
+            set { result = value; }
+        }
+
+        public void NotifyDefault(bool value)
+        {
+            isDefault = value;
+            Invalidate();
+        }
+
+        public void PerformClick()
+        {
+            if (Enabled && Visible) OnClick(EventArgs.Empty);
+        }
+
+        protected override void OnClick(EventArgs e)
+        {
+            base.OnClick(e);
+            if (result != DialogResult.None)
+            {
+                var f = FindForm();
+                if (f != null) f.DialogResult = result;
+            }
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; pressed = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { pressed = true; Focus(); Invalidate(); } base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { pressed = false; Invalidate(); base.OnMouseUp(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter)
+            {
+                PerformClick();
+                e.Handled = true;
+            }
+            base.OnKeyUp(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            Color bg, fg, border;
+            if (!Enabled)
+            {
+                bg = Theme.DisabledBg;
+                fg = Theme.DisabledText;
+                border = Theme.Border;
+            }
+            else if (Kind == ButtonKind.Primary)
+            {
+                bg = pressed ? Theme.AccentPressed : hover ? Theme.AccentHover : Theme.Accent;
+                fg = Theme.OnAccent;
+                border = bg;
+            }
+            else if (Kind == ButtonKind.Danger)
+            {
+                bg = pressed || hover ? Theme.DangerHover : Theme.DangerBg;
+                fg = Theme.Danger;
+                border = Color.FromArgb(90, Theme.Danger);
+            }
+            else
+            {
+                bg = pressed ? Theme.ControlPressed : hover ? Theme.ControlHover : Theme.Control;
+                fg = Theme.Text;
+                border = isDefault ? Theme.Accent : Theme.Border;
+            }
+            var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+            Theme.FillRound(g, r, 5 * s, bg, border);
+            if (Focused && ShowFocusCues)
+            {
+                using (var path = Theme.Round(new RectangleF(2 * s, 2 * s, Width - 4 * s - 1, Height - 4 * s - 1), 4 * s))
+                using (var pen = new Pen(Kind == ButtonKind.Primary ? Theme.OnAccent : Theme.Text, 1.5f * s))
+                {
+                    g.DrawPath(pen, path);
+                }
+            }
+            Font icon = string.IsNullOrEmpty(Glyph) ? null : Theme.Icons(Font.SizeInPoints * 1.1f);
+            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
+            Size ts = TextRenderer.MeasureText(g, Text ?? "", Font, Size.Empty, flags);
+            int iw = 0;
+            if (icon != null) iw = TextRenderer.MeasureText(g, Glyph, icon, Size.Empty, flags).Width + (int)(8 * s);
+            int x = Math.Max((int)(8 * s), (Width - ts.Width - iw) / 2);
+            if (icon != null) Theme.Draw(g, Glyph, icon, new Rectangle(x, 0, iw, Height), fg, bg, flags);
+            Theme.Draw(g, Text, Font, new Rectangle(x + iw, 0, Math.Min(ts.Width + 4, Width - x - iw), Height), fg, bg, flags | TextFormatFlags.EndEllipsis);
+        }
+    }
+
+    class Tile : System.Windows.Forms.Control
+    {
+        public string Glyph, Title, Description;
+        bool hover, pressed;
+
+        public Tile()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.StandardClick, true);
+            TabStop = true;
+            Cursor = Cursors.Hand;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; pressed = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { pressed = true; Focus(); Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { pressed = false; Invalidate(); base.OnMouseUp(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) OnClick(EventArgs.Empty);
+            base.OnKeyUp(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            Color bg = pressed ? Theme.ControlPressed : hover ? Theme.ControlHover : Theme.Card;
+            Color border = hover || Focused ? Theme.Accent : Theme.Border;
+            Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 8 * s, bg, border);
+            int pad = (int)(20 * s);
+            var badge = new RectangleF(pad, pad, 44 * s, 44 * s);
+            Theme.FillRound(g, badge, 8 * s, Theme.Accent, Color.Empty);
+            Theme.Draw(g, Glyph, Theme.Icons(18f), Rectangle.Round(badge), Theme.OnAccent, Theme.Accent, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            int y = (int)(pad + 58 * s);
+            Theme.Draw(g, Title, Theme.Semibold(12.5f), new Rectangle(pad, y, Width - 2 * pad, (int)(26 * s)), Theme.Text, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            Theme.Draw(g, Description, Theme.Ui(9.5f), new Rectangle(pad, y + (int)(30 * s), Width - 2 * pad, Height - y - (int)(30 * s) - pad / 2), Theme.SubText, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+        }
+    }
+
+    class Toggle : System.Windows.Forms.Control
+    {
+        public string Description;
+        public event EventHandler CheckedChanged;
+        bool isOn, hover;
+
+        public Toggle()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.StandardClick, true);
+            TabStop = true;
+        }
+
+        public bool Checked
+        {
+            get { return isOn; }
+            set
+            {
+                if (isOn == value) return;
+                isOn = value;
+                Invalidate();
+                if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty);
+            }
+        }
+
+        protected override void OnClick(EventArgs e)
+        {
+            if (Enabled) Checked = !Checked;
+            base.OnClick(e);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e) { Focus(); base.OnMouseDown(e); }
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space && Enabled) Checked = !Checked;
+            base.OnKeyUp(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            Color surface = Theme.Surface(this);
+            g.Clear(surface);
+            float w = 40 * s, h = 20 * s;
+            var track = new RectangleF(Width - w - 2 * s, 2 * s, w, h);
+            Color fg = Enabled ? Theme.Text : Theme.DisabledText;
+            if (isOn)
+            {
+                Color fill = Enabled ? (hover ? Theme.AccentHover : Theme.Accent) : Theme.DisabledText;
+                Theme.FillRound(g, track, h / 2, fill, Color.Empty);
+                float k = (hover ? 14 : 12) * s;
+                using (var b = new SolidBrush(Enabled ? Theme.OnAccent : Theme.DisabledBg))
+                {
+                    g.FillEllipse(b, track.Right - h / 2 - k / 2, track.Y + (h - k) / 2, k, k);
+                }
+            }
+            else
+            {
+                Theme.FillRound(g, track, h / 2, hover ? Theme.ControlHover : surface, Enabled ? Theme.SubText : Theme.DisabledText);
+                float k = (hover ? 12 : 10) * s;
+                using (var b = new SolidBrush(Enabled ? Theme.SubText : Theme.DisabledText))
+                {
+                    g.FillEllipse(b, track.X + h / 2 - k / 2, track.Y + (h - k) / 2, k, k);
+                }
+            }
+            if (Focused && ShowFocusCues)
+            {
+                using (var path = Theme.Round(RectangleF.Inflate(track, 3 * s, 3 * s), h / 2 + 3 * s))
+                using (var pen = new Pen(Theme.Text, 1.5f * s))
+                {
+                    g.DrawPath(pen, path);
+                }
+            }
+            int textW = (int)(Width - w - 16 * s);
+            Theme.Draw(g, Text, Theme.Semibold(10f), new Rectangle(0, 0, textW, (int)(22 * s)), fg, surface, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            Theme.Draw(g, Description, Theme.Ui(9f), new Rectangle(0, (int)(22 * s), textW, Height - (int)(22 * s)), Enabled ? Theme.SubText : Theme.DisabledText, surface, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+        }
+    }
+
+    class FieldBox : Panel
+    {
+        public readonly TextBox Box = new TextBox();
+
+        public FieldBox(Font font)
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            Box.BorderStyle = BorderStyle.None;
+            Box.Font = font;
+            Controls.Add(Box);
+            Box.GotFocus += delegate { Invalidate(); };
+            Box.LostFocus += delegate { Invalidate(); };
+            Box.EnabledChanged += delegate { Invalidate(); };
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            Box.Focus();
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            int pad = (int)(10 * Theme.Scale(this));
+            Box.SetBounds(pad, Math.Max(0, (Height - Box.Height) / 2), Math.Max(10, Width - 2 * pad), Box.Height);
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+            Theme.FillRound(g, r, 5 * s, Theme.Field, Theme.FieldBorder);
+            bool focus = Box.Focused;
+            float lh = focus ? 2 * s : 1 * s;
+            g.SmoothingMode = SmoothingMode.None;
+            using (var b = new SolidBrush(focus ? Theme.Accent : Theme.SubText))
+            {
+                g.FillRectangle(b, 4 * s, Height - lh - 0.5f, Width - 8 * s, lh);
+            }
+        }
+    }
+
+    class Segmented : System.Windows.Forms.Control
+    {
+        public string[] Items = new string[0];
+        public event EventHandler SelectedIndexChanged;
+        int selected;
+
+        public Segmented()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+            TabStop = true;
+        }
+
+        public int SelectedIndex
+        {
+            get { return selected; }
+            set
+            {
+                if (value < 0 || value >= Items.Length || value == selected) return;
+                selected = value;
+                Invalidate();
+                if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty);
+            }
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            Focus();
+            if (Enabled && Items.Length > 0) SelectedIndex = Math.Min(Items.Length - 1, Math.Max(0, e.X * Items.Length / Math.Max(1, Width)));
+            base.OnMouseUp(e);
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            if (Enabled && e.KeyCode == Keys.Left) SelectedIndex = selected - 1;
+            if (Enabled && e.KeyCode == Keys.Right) SelectedIndex = selected + 1;
+            base.OnKeyUp(e);
+        }
+
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 5 * s, Enabled ? Theme.Control : Theme.DisabledBg, Focused && ShowFocusCues ? Theme.Text : Theme.Border);
+            if (Items.Length == 0) return;
+            float w = (Width - 6 * s) / Items.Length;
+            for (int i = 0; i < Items.Length; i++)
+            {
+                var r = new RectangleF(3 * s + i * w, 3 * s, w, Height - 6 * s);
+                Color bg = Enabled ? Theme.Control : Theme.DisabledBg;
+                Color fg = Enabled ? Theme.Text : Theme.DisabledText;
+                if (i == selected)
+                {
+                    bg = Enabled ? Theme.Accent : Theme.DisabledText;
+                    fg = Enabled ? Theme.OnAccent : Theme.DisabledBg;
+                    Theme.FillRound(g, r, 4 * s, bg, Color.Empty);
+                }
+                Theme.Draw(g, Items[i], Font, Rectangle.Round(r), fg, bg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            }
+        }
+    }
+
+    class CodeDisplay : System.Windows.Forms.Control
+    {
+        string code = "";
+        bool dim;
+
+        public CodeDisplay()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        public string Code
+        {
+            get { return code; }
+            set { code = value ?? ""; Invalidate(); }
+        }
+
+        public bool Dim
+        {
+            get { return dim; }
+            set { dim = value; Invalidate(); }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            string[] groups = code.Length > 0 ? code.Split('-') : new[] { "····", "····", "····" };
+            float gap = 10 * s;
+            float w = (Width - gap * (groups.Length - 1)) / groups.Length;
+            Color fg = code.Length == 0 || dim ? Theme.SubText : Theme.Text;
+            for (int i = 0; i < groups.Length; i++)
+            {
+                var r = new RectangleF(i * (w + gap), 0.5f, w - 1, Height - 1.5f);
+                Theme.FillRound(g, r, 6 * s, Theme.Well, Theme.Border);
+                Theme.Draw(g, groups[i], Theme.Mono(22f, true), Rectangle.Round(r), fg, Theme.Well, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                if (dim && code.Length > 0)
+                {
+                    using (var pen = new Pen(Theme.SubText, 1.5f * s))
+                    {
+                        g.DrawLine(pen, r.X + 12 * s, r.Y + r.Height / 2, r.Right - 12 * s, r.Y + r.Height / 2);
+                    }
+                }
+            }
+        }
+    }
+
+    class ProgressLine : System.Windows.Forms.Control
+    {
+        float value = -1;
+
+        public ProgressLine()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        public float Value
+        {
+            get { return value; }
+            set { this.value = value; Invalidate(); }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            if (value < 0) return;
+            float h = Math.Min(Height, 4 * s);
+            float y = (Height - h) / 2;
+            Theme.FillRound(g, new RectangleF(0, y, Width, h), h / 2, Theme.Border, Color.Empty);
+            float w = Math.Max(h, Width * Math.Min(1f, value));
+            Theme.FillRound(g, new RectangleF(0, y, w, h), h / 2, Theme.Accent, Color.Empty);
+        }
+    }
+
+    class InfoBar : System.Windows.Forms.Control
+    {
+        InfoKind kind;
+
+        public InfoBar()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        public InfoKind Kind
+        {
+            get { return kind; }
+            set { kind = value; Invalidate(); }
+        }
+
+        protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            Color bg, icon;
+            string glyph;
+            switch (kind)
+            {
+                case InfoKind.Info: bg = Theme.InfoBg; icon = Theme.Accent; glyph = Glyphs.Sync; break;
+                case InfoKind.Success: bg = Theme.SuccessBg; icon = Theme.Success; glyph = Glyphs.Completed; break;
+                case InfoKind.Warning: bg = Theme.WarningBg; icon = Theme.Warning; glyph = Glyphs.Warning; break;
+                case InfoKind.Error: bg = Theme.DangerBg; icon = Theme.Danger; glyph = Glyphs.Shield; break;
+                default: bg = Theme.Card; icon = Theme.SubText; glyph = Glyphs.Info; break;
+            }
+            Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 8 * s, bg, Theme.Border);
+            int pad = (int)(14 * s);
+            int ix = pad, iw = (int)(22 * s);
+            Theme.Draw(g, glyph, Theme.Icons(13f), new Rectangle(ix, pad, iw, (int)(22 * s)), icon, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine);
+            int tx = Theme.IconFontName != null ? ix + iw + (int)(8 * s) : pad;
+            int tw = Width - tx - pad;
+            string all = Text ?? "";
+            int nl = all.IndexOf('\n');
+            string title = nl >= 0 ? all.Substring(0, nl) : all;
+            string body = nl >= 0 ? all.Substring(nl + 1) : "";
+            var tf = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak;
+            Size th = TextRenderer.MeasureText(g, title, Theme.Semibold(10f), new Size(tw, 1000), tf | TextFormatFlags.NoPadding);
+            Theme.Draw(g, title, Theme.Semibold(10f), new Rectangle(tx, pad, tw, th.Height), Theme.Text, bg, tf);
+            Theme.Draw(g, body, Theme.Ui(9.5f), new Rectangle(tx, pad + th.Height + (int)(4 * s), tw, Height - pad - th.Height - (int)(8 * s)), Theme.Text, bg, tf | TextFormatFlags.EndEllipsis);
+        }
+    }
+
+    class Chip : System.Windows.Forms.Control
+    {
+        public InfoKind Kind;
+
+        public Chip()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        public int Measure()
+        {
+            using (var g = CreateGraphics())
+            {
+                return TextRenderer.MeasureText(g, Text ?? "", Theme.Semibold(8.5f), Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + (int)(20 * Theme.Scale(g));
+            }
+        }
+
+        public static void Colors(InfoKind kind, out Color bg, out Color fg)
+        {
+            switch (kind)
+            {
+                case InfoKind.Success: bg = Theme.SuccessBg; fg = Theme.Success; break;
+                case InfoKind.Info: bg = Theme.InfoBg; fg = Theme.Accent; break;
+                case InfoKind.Warning: bg = Theme.WarningBg; fg = Theme.Warning; break;
+                case InfoKind.Error: bg = Theme.DangerBg; fg = Theme.Danger; break;
+                default: bg = Theme.Control; fg = Theme.SubText; break;
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(Theme.Surface(this));
+            Color bg, fg;
+            Colors(Kind, out bg, out fg);
+            Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), (Height - 1) / 2f, bg, Color.Empty);
+            Theme.Draw(g, Text, Theme.Semibold(8.5f), ClientRectangle, fg, bg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        }
+    }
+
+    class AddressList : System.Windows.Forms.Control
+    {
+        List<string[]> items = new List<string[]>();
+        public string EmptyText = "";
+        int hoverRow = -1;
+        readonly ToolTip tip = new ToolTip();
+
+        public AddressList()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        public List<string[]> Items
+        {
+            get { return items; }
+            set { items = value ?? new List<string[]>(); hoverRow = -1; Invalidate(); }
+        }
+
+        int RowHeight
+        {
+            get { return (int)(36 * Theme.Scale(this)); }
+        }
+
+        int RowAt(int y)
+        {
+            int r = y / Math.Max(1, RowHeight);
+            return r >= 0 && r < items.Count ? r : -1;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            int r = RowAt(e.Y);
+            Cursor = r >= 0 ? Cursors.Hand : Cursors.Default;
+            if (r != hoverRow) { hoverRow = r; Invalidate(); }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            hoverRow = -1;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            int r = RowAt(e.Y);
+            if (r >= 0)
+            {
+                try
+                {
+                    Clipboard.SetText(items[r][0]);
+                    tip.Show(L.T("copied"), this, e.X + 12, e.Y - 8, 1200);
+                }
+                catch { }
+            }
+            base.OnMouseClick(e);
+        }
+
+        static InfoKind KindOf(string key)
+        {
+            if (key == "kind_direct") return InfoKind.Success;
+            if (key == "kind_hotspot") return InfoKind.Info;
+            return InfoKind.Neutral;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            Color surface = Theme.Surface(this);
+            g.Clear(surface);
+            if (items.Count == 0)
+            {
+                Theme.Draw(g, EmptyText, Theme.Ui(9.5f), ClientRectangle, Theme.SubText, surface, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                return;
+            }
+            int rh = RowHeight;
+            for (int i = 0; i < items.Count && (i + 1) * rh <= Height + 2; i++)
+            {
+                var r = new RectangleF(0.5f, i * rh + 1, Width - 1.5f, rh - 4);
+                Color bg = i == hoverRow ? Theme.ControlHover : Theme.Well;
+                Theme.FillRound(g, r, 5 * s, bg, Theme.Border);
+                int pad = (int)(12 * s);
+                Theme.Draw(g, items[i][0], Theme.Mono(11f, false), new Rectangle(pad, (int)r.Y, Width / 2, (int)r.Height), Theme.Text, bg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                string label = L.T(items[i][1]);
+                Color cb, cf;
+                Chip.Colors(KindOf(items[i][1]), out cb, out cf);
+                var font = Theme.Semibold(8.5f);
+                int cw = TextRenderer.MeasureText(g, label, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + (int)(18 * s);
+                int copyW = Theme.IconFontName != null ? (int)(26 * s) : 0;
+                var chip = new RectangleF(Width - pad - copyW - cw, r.Y + (r.Height - 22 * s) / 2, cw, 22 * s);
+                Theme.FillRound(g, chip, 11 * s, cb, Color.Empty);
+                Theme.Draw(g, label, font, Rectangle.Round(chip), cf, cb, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                if (copyW > 0)
+                {
+                    Theme.Draw(g, Glyphs.Copy, Theme.Icons(10f), new Rectangle(Width - pad - copyW + (int)(8 * s), (int)r.Y, copyW, (int)r.Height), i == hoverRow ? Theme.Accent : Theme.SubText, bg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                }
+            }
+        }
+    }
+
+    class ThemedColors : ProfessionalColorTable
+    {
+        public override Color MenuItemSelected { get { return Theme.ControlHover; } }
+        public override Color MenuItemBorder { get { return Theme.ControlHover; } }
+        public override Color MenuBorder { get { return Theme.Border; } }
+        public override Color ToolStripDropDownBackground { get { return Theme.Card; } }
+        public override Color ImageMarginGradientBegin { get { return Theme.Card; } }
+        public override Color ImageMarginGradientMiddle { get { return Theme.Card; } }
+        public override Color ImageMarginGradientEnd { get { return Theme.Card; } }
+        public override Color CheckBackground { get { return Theme.Card; } }
+        public override Color CheckSelectedBackground { get { return Theme.ControlHover; } }
+        public override Color CheckPressedBackground { get { return Theme.ControlHover; } }
+        public override Color SeparatorDark { get { return Theme.Border; } }
+        public override Color SeparatorLight { get { return Theme.Border; } }
+    }
+
+    class ThemedMenuRenderer : ToolStripProfessionalRenderer
+    {
+        public ThemedMenuRenderer() : base(new ThemedColors())
+        {
+            RoundedEdges = false;
+        }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            e.ToolStrip.BackColor = Theme.Card;
+            base.OnRenderToolStripBackground(e);
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = e.Item.Enabled ? Theme.Text : Theme.DisabledText;
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            Font f = Theme.Icons(10f) ?? Theme.Ui(10f);
+            string mark = Theme.IconFontName != null ? "\uE73E" : "\u2713";
+            TextRenderer.DrawText(e.Graphics, mark, f, e.ImageRectangle, Theme.Accent, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+        }
+    }
+
+    class LangPicker : FluentButton
+    {
+        readonly ContextMenuStrip menu = new ContextMenuStrip();
+        readonly Action changed;
+
+        public LangPicker(Action changed)
+        {
+            this.changed = changed;
+            Glyph = Glyphs.Globe;
+            menu.Renderer = new ThemedMenuRenderer();
+            menu.ShowImageMargin = false;
+            menu.ShowCheckMargin = true;
+            AddItem("English", false);
+            AddItem("Français", true);
+            Click += delegate
+            {
+                foreach (ToolStripMenuItem it in menu.Items) it.Checked = (bool)it.Tag == L.Fr;
+                menu.Font = Theme.Ui(9.75f);
+                menu.Show(this, new Point(0, Height + 2));
+            };
+            Text = L.Fr ? "Français" : "English";
+        }
+
+        void AddItem(string name, bool fr)
+        {
+            var it = new ToolStripMenuItem(name) { Tag = fr };
+            it.Click += delegate
+            {
+                L.Set(fr);
+                Text = L.Fr ? "Français" : "English";
+                changed();
+            };
+            menu.Items.Add(it);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            Font f = Theme.Icons(7.5f);
+            if (f == null) return;
+            float s = Theme.Scale(e.Graphics);
+            var r = new Rectangle(Width - (int)(24 * s), 0, (int)(16 * s), Height);
+            TextRenderer.DrawText(e.Graphics, "\uE70D", f, r, Enabled ? Theme.SubText : Theme.DisabledText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
+        }
+    }
+
+    class LogoMark : System.Windows.Forms.Control
+    {
+        public string Glyph = Glyphs.Share;
+
+        public LogoMark()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            float s = Theme.Scale(g);
+            g.Clear(Theme.Surface(this));
+            var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+            Theme.FillRound(g, r, 9 * s, Theme.Accent, Color.Empty);
+            Theme.Draw(g, Glyph, Theme.Icons(Height / s * 0.36f), ClientRectangle, Theme.OnAccent, Theme.Accent, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        }
+    }
+
     class StartForm : Form
     {
         public string Choice;
-        Label title, langLabel;
-        Button server, client;
+        Label subtitle, question, footer;
+        Tile server, client;
 
         public StartForm()
         {
-            Ui.Setup(this, 420, 265);
+            Ui.Setup(this, 560, 384);
             Text = "PontLAN";
-            title = Ui.Add(this, new Label(), 20, 18, 380, 25);
-            title.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            server = Ui.Add(this, new Button(), 20, 55, 380, 65);
-            client = Ui.Add(this, new Button(), 20, 135, 380, 65);
-            server.Font = client.Font = new Font("Segoe UI", 11F);
-            langLabel = Ui.Add(this, new Label(), 20, 225, 200, 22);
-            Ui.Add(this, L.NewPicker(ApplyTexts), 250, 221, 150, 26);
+            Ui.Add(this, new LogoMark(), 28, 24, 44, 44);
+            var title = Ui.Add(this, new Label { Text = "PontLAN", Font = Theme.Semibold(16f) }, 84, 20, 260, 30);
+            subtitle = Ui.Add(this, new Label { Tag = "sub" }, 84, 50, 280, 20);
+            Ui.AddLanguage(this, 380, ApplyTexts);
+            question = Ui.Add(this, new Label { Font = Theme.Semibold(11f) }, 28, 100, 504, 24);
+            server = Ui.Add(this, new Tile { Glyph = Glyphs.Share }, 28, 136, 244, 184);
+            client = Ui.Add(this, new Tile { Glyph = Glyphs.MapDrive }, 288, 136, 244, 184);
+            footer = Ui.Add(this, new Label { Tag = "sub", Font = Theme.Ui(8.5f) }, 28, 340, 504, 20);
             server.Click += delegate { Choice = "--server"; Close(); };
             client.Click += delegate { Choice = "--client"; Close(); };
+            title.TabStop = false;
             ApplyTexts();
             Ui.Done(this);
         }
 
         void ApplyTexts()
         {
-            title.Text = L.T("app_question");
-            server.Text = L.T("start_server");
-            client.Text = L.T("start_client");
-            langLabel.Text = L.T("language") + " / " + (L.Fr ? "Language" : "Langue");
+            subtitle.Text = L.T("subtitle");
+            question.Text = L.T("app_question");
+            server.Title = L.T("tile_server_title");
+            server.Description = L.T("tile_server_desc");
+            client.Title = L.T("tile_client_title");
+            client.Description = L.T("tile_client_desc");
+            footer.Text = L.T("footer");
+            server.Invalidate();
+            client.Invalidate();
         }
     }
 
     class ServerForm : Form
     {
-        Label folderLabel, addrCaption, codeCaption, addrLabel, hotspotLabel, codeLabel, statusLabel;
-        TextBox folderBox;
-        Button browseBtn, startBtn, hotspotBtn, stopBtn;
-        ComboBox bandBox;
-        CheckBox readOnlyBox, compressBox;
+        Label header, whatCaption, folderCaption, codeCaption, addrCaption, addrHint, wifiCaption, wifiDesc, hotspotLabel;
+        FieldBox folderBox;
+        FluentButton browseBtn, startBtn, hotspotBtn, stopBtn;
+        Segmented bandBox;
+        Toggle readOnlyBox, compressBox;
+        CodeDisplay codeLabel;
+        ProgressLine codeLife;
+        AddressList addrList;
+        InfoBar statusBar;
         System.Windows.Forms.Timer timer;
         string state = "Idle";
         DateTime deadline, lastSeen, okTime, stopAt;
@@ -1191,31 +2206,40 @@ if ($old -ne '') {
 
         public ServerForm()
         {
-            Ui.Setup(this, 480, 540);
-            folderLabel = Ui.Add(this, new Label(), 20, 15, 310, 22);
-            Ui.Add(this, L.NewPicker(ApplyTexts), 340, 11, 120, 26);
-            folderBox = Ui.Add(this, new TextBox(), 20, 40, 340, 26);
-            folderBox.ReadOnly = true;
-            browseBtn = Ui.Add(this, new Button(), 370, 38, 90, 30);
-            readOnlyBox = Ui.Add(this, new CheckBox(), 20, 74, 440, 24);
-            compressBox = Ui.Add(this, new CheckBox(), 20, 98, 440, 24);
-            startBtn = Ui.Add(this, new Button(), 20, 128, 440, 42);
-            hotspotBtn = Ui.Add(this, new Button(), 20, 176, 300, 34);
-            bandBox = Ui.Add(this, new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList }, 330, 181, 130, 26);
-            bandBox.Items.Add("5 GHz");
-            bandBox.Items.Add("6 GHz (Wi-Fi 6E)");
+            Ui.Setup(this, 880, 604);
+            Ui.Add(this, new LogoMark { Glyph = Glyphs.Share }, 28, 20, 36, 36);
+            header = Ui.Add(this, new Label { Font = Theme.Semibold(15f) }, 76, 22, 400, 32);
+            Ui.AddLanguage(this, 700, ApplyTexts);
+
+            var what = Ui.Add(this, new CardPanel(), 28, 76, 400, 248);
+            whatCaption = Ui.Add(what, new Label { Font = Theme.Semibold(11f) }, 20, 16, 360, 24);
+            folderCaption = Ui.Add(what, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 44, 360, 18);
+            folderBox = Ui.Add(what, new FieldBox(Theme.Ui(10f)), 20, 66, 246, 36);
+            folderBox.Box.ReadOnly = true;
+            browseBtn = Ui.Add(what, new FluentButton { Glyph = Glyphs.Folder }, 274, 66, 106, 36);
+            readOnlyBox = Ui.Add(what, new Toggle(), 20, 118, 360, 52);
+            compressBox = Ui.Add(what, new Toggle(), 20, 180, 360, 52);
+
+            startBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Primary, Glyph = Glyphs.Play }, 28, 340, 400, 44);
+            statusBar = Ui.Add(this, new InfoBar(), 28, 396, 400, 136);
+            stopBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Danger, Glyph = Glyphs.Stop }, 28, 544, 400, 44);
+
+            var conn = Ui.Add(this, new CardPanel(), 448, 76, 404, 316);
+            codeCaption = Ui.Add(conn, new Label { Font = Theme.Semibold(11f) }, 20, 16, 364, 24);
+            codeLabel = Ui.Add(conn, new CodeDisplay(), 20, 48, 364, 62);
+            codeLife = Ui.Add(conn, new ProgressLine(), 20, 118, 364, 8);
+            addrCaption = Ui.Add(conn, new Label { Font = Theme.Semibold(11f) }, 20, 140, 364, 24);
+            addrHint = Ui.Add(conn, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 164, 364, 18);
+            addrList = Ui.Add(conn, new AddressList(), 20, 188, 364, 112);
+
+            var wifi = Ui.Add(this, new CardPanel(), 448, 404, 404, 184);
+            wifiCaption = Ui.Add(wifi, new Label { Font = Theme.Semibold(11f) }, 20, 16, 364, 24);
+            wifiDesc = Ui.Add(wifi, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 42, 364, 18);
+            bandBox = Ui.Add(wifi, new Segmented { Items = new[] { "5 GHz", "6 GHz" } }, 20, 70, 170, 36);
+            hotspotBtn = Ui.Add(wifi, new FluentButton { Glyph = Glyphs.Wifi }, 200, 70, 184, 36);
+            hotspotLabel = Ui.Add(wifi, new Label { Font = Theme.Ui(9.5f) }, 20, 116, 364, 56);
             bandBox.SelectedIndex = Hotspot.LoadSixGhz() ? 1 : 0;
             bandBox.SelectedIndexChanged += delegate { Hotspot.SaveSixGhz(bandBox.SelectedIndex == 1); };
-            addrCaption = Ui.Add(this, new Label(), 20, 218, 440, 22);
-            addrLabel = Ui.Add(this, new Label(), 20, 240, 440, 56);
-            addrLabel.Font = new Font("Consolas", 10.5F);
-            hotspotLabel = Ui.Add(this, new Label(), 20, 298, 440, 38);
-            hotspotLabel.ForeColor = Color.FromArgb(0, 90, 158);
-            codeCaption = Ui.Add(this, new Label(), 20, 340, 440, 22);
-            codeLabel = Ui.Add(this, new Label(), 20, 362, 440, 52);
-            codeLabel.Font = new Font("Consolas", 26F, FontStyle.Bold);
-            statusLabel = Ui.Add(this, new Label(), 20, 418, 440, 64);
-            stopBtn = Ui.Add(this, new Button(), 20, 488, 440, 40);
             Ui.Done(this);
 
             timer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -1238,18 +2262,46 @@ if ($old -ne '') {
         void ApplyTexts()
         {
             Text = L.T("srv_title");
-            folderLabel.Text = L.T("srv_folder");
+            header.Text = L.T("tile_server_title");
+            whatCaption.Text = L.T("srv_card_what");
+            folderCaption.Text = L.T("srv_folder");
             browseBtn.Text = L.T("srv_browse");
-            readOnlyBox.Text = L.T("srv_readonly");
-            compressBox.Text = L.T("srv_compress");
+            readOnlyBox.Text = L.T("srv_readonly_t");
+            readOnlyBox.Description = L.T("srv_readonly_d");
+            compressBox.Text = L.T("srv_compress_t");
+            compressBox.Description = L.T("srv_compress_d");
             startBtn.Text = L.T("srv_start");
             hotspotBtn.Text = hotspotBusy ? L.T("srv_hotspot_busy") : L.T(hotspot != null ? "srv_hotspot_off" : "srv_hotspot_on");
-            addrCaption.Text = L.T("srv_addr");
             codeCaption.Text = L.T("srv_code");
+            addrCaption.Text = L.T("srv_addr");
+            addrHint.Text = L.T("srv_addr_hint");
+            wifiCaption.Text = L.T("srv_card_wifi");
+            wifiDesc.Text = L.T("srv_wifi_desc");
             stopBtn.Text = L.T("srv_end");
+            addrList.EmptyText = L.T("srv_no_code_yet");
+            readOnlyBox.Invalidate();
+            compressBox.Invalidate();
             RenderAddresses();
             RenderHotspot();
             RenderStatus();
+        }
+
+        static InfoKind KindFor(string key)
+        {
+            switch (key)
+            {
+                case "st_connected": return InfoKind.Success;
+                case "st_connected_admin":
+                case "st_too_many": return InfoKind.Error;
+                case "st_waiting":
+                case "st_preparing":
+                case "st_acl":
+                case "st_share":
+                case "st_stopping":
+                case "st_unlocking":
+                case "st_switching": return InfoKind.Info;
+                default: return InfoKind.Neutral;
+            }
         }
 
         void SetStatus(string key, params object[] args)
@@ -1264,17 +2316,18 @@ if ($old -ne '') {
         {
             string text = statusKey == null ? "" : L.F(statusKey, statusArgs);
             if (note != null) text += "\n" + L.T(note);
-            statusLabel.Text = text;
+            statusBar.Kind = KindFor(statusKey);
+            statusBar.Text = text;
         }
 
         void RenderAddresses()
         {
-            if (state == "Idle" || addresses.Count == 0)
+            if (state == "Idle")
             {
-                addrLabel.Text = state == "Idle" ? "-" : Environment.MachineName;
+                addrList.Items = new List<string[]>();
                 return;
             }
-            addrLabel.Text = string.Join("\n", addresses.Select(a => a[0].PadRight(16) + L.T(a[1])).ToArray());
+            addrList.Items = addresses.Count > 0 ? addresses : new List<string[]> { new[] { Environment.MachineName, "kind_other" } };
         }
 
         void RenderHotspot()
@@ -1297,9 +2350,9 @@ if ($old -ne '') {
             startBtn.Enabled = browseBtn.Enabled = readOnlyBox.Enabled = compressBox.Enabled = true;
             stopBtn.Enabled = false;
             addresses = new List<string[]>();
-            codeLabel.Text = "----" + "-" + "----" + "-" + "----";
-            codeLabel.ForeColor = SystemColors.ControlText;
-            statusLabel.ForeColor = SystemColors.ControlText;
+            codeLabel.Code = "";
+            codeLabel.Dim = false;
+            codeLife.Value = -1;
             note = null;
             RenderAddresses();
         }
@@ -1310,7 +2363,7 @@ if ($old -ne '') {
             {
                 dlg.Description = L.T("dlg_browse");
                 dlg.ShowNewFolderButton = false;
-                if (dlg.ShowDialog(this) == DialogResult.OK) folderBox.Text = dlg.SelectedPath;
+                if (dlg.ShowDialog(this) == DialogResult.OK) folderBox.Box.Text = dlg.SelectedPath;
             }
         }
 
@@ -1370,7 +2423,7 @@ if ($old -ne '') {
 
         void StartSharing()
         {
-            string folder = folderBox.Text;
+            string folder = folderBox.Box.Text;
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
             {
                 Ui.Info(this, L.T("msg_pick_folder"), MessageBoxIcon.Information);
@@ -1404,7 +2457,8 @@ if ($old -ne '') {
                 note = compress && !compressed ? "st_nocompress" : null;
                 state = "Waiting";
                 RefreshAddresses();
-                codeLabel.Text = code;
+                codeLabel.Code = code;
+                codeLabel.Dim = false;
                 deadline = DateTime.Now.AddMinutes(Core.CodeRotateMinutes);
                 failures = 0;
                 adminMode = false;
@@ -1442,7 +2496,8 @@ if ($old -ne '') {
         void BurnCode()
         {
             try { Core.SetPassword(Core.NewSecret()); } catch { }
-            codeLabel.ForeColor = SystemColors.GrayText;
+            codeLabel.Dim = true;
+            codeLife.Value = -1;
         }
 
         void WriteResult(string status, string value, string extra)
@@ -1563,10 +2618,11 @@ if ($old -ne '') {
                         {
                             string fresh = Core.NewCode();
                             Core.SetPassword(fresh);
-                            codeLabel.Text = fresh;
+                            codeLabel.Code = fresh;
                             deadline = DateTime.Now.AddMinutes(Core.CodeRotateMinutes);
                         }
                         var left = deadline - DateTime.Now;
+                        codeLife.Value = (float)(left.TotalSeconds / (Core.CodeRotateMinutes * 60.0));
                         SetStatus("st_waiting", (int)left.TotalMinutes, left.Seconds);
                     }
                     break;
@@ -1591,7 +2647,6 @@ if ($old -ne '') {
                         BurnCode();
                         try { Core.DropRemoteAdmin(); } catch { }
                         adminMode = true;
-                        statusLabel.ForeColor = Color.Firebrick;
                         SetStatus("st_connected_admin", sessions[0].Client);
                     }
                     else if (since > 60)
@@ -1628,28 +2683,31 @@ if ($old -ne '') {
 
         public AdminDialog()
         {
-            Ui.Setup(this, 400, 270);
+            Ui.Setup(this, 460, 352);
             Text = L.T("adm_title");
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false;
-            var warn = Ui.Add(this, new Label(), 20, 12, 360, 55);
-            warn.Text = L.T("adm_warn");
-            warn.ForeColor = Color.Firebrick;
-            Ui.Add(this, new Label(), 20, 72, 360, 22).Text = L.T("adm_account");
-            AccountBox = Ui.Add(this, new TextBox(), 20, 95, 360, 26);
-            Ui.Add(this, new Label(), 20, 130, 360, 22).Text = L.T("adm_password");
-            PasswordBox = Ui.Add(this, new TextBox(), 20, 153, 360, 26);
+            var mark = Ui.Add(this, new LogoMark { Glyph = Glyphs.Shield }, 24, 20, 36, 36);
+            Ui.Add(this, new Label { Text = L.T("adm_header"), Font = Theme.Semibold(14f) }, 72, 24, 360, 30);
+            var warn = Ui.Add(this, new InfoBar { Kind = InfoKind.Warning }, 24, 70, 412, 76);
+            warn.Text = L.T("adm_warn_title") + "\n" + L.T("adm_warn");
+            Ui.Add(this, new Label { Text = L.T("adm_account"), Tag = "sub", Font = Theme.Ui(9f) }, 24, 158, 412, 18);
+            var account = Ui.Add(this, new FieldBox(Theme.Ui(10.5f)), 24, 178, 412, 36);
+            AccountBox = account.Box;
+            Ui.Add(this, new Label { Text = L.T("adm_password"), Tag = "sub", Font = Theme.Ui(9f) }, 24, 224, 412, 18);
+            var password = Ui.Add(this, new FieldBox(Theme.Ui(10.5f)), 24, 244, 412, 36);
+            PasswordBox = password.Box;
             PasswordBox.UseSystemPasswordChar = true;
-            var ok = Ui.Add(this, new Button(), 150, 215, 120, 35);
-            ok.Text = L.T("adm_ok");
-            var cancel = Ui.Add(this, new Button(), 280, 215, 100, 35);
-            cancel.Text = L.T("adm_cancel");
+            var cancel = Ui.Add(this, new FluentButton { Text = L.T("adm_cancel") }, 212, 300, 108, 36);
+            var ok = Ui.Add(this, new FluentButton { Text = L.T("adm_ok"), Kind = ButtonKind.Primary, Glyph = Glyphs.Key }, 328, 300, 108, 36);
             ok.DialogResult = DialogResult.OK;
             cancel.DialogResult = DialogResult.Cancel;
             AcceptButton = ok;
             CancelButton = cancel;
+            mark.TabStop = false;
             Ui.Done(this);
+            Shown += delegate { AccountBox.Focus(); };
         }
     }
 
@@ -1875,43 +2933,50 @@ if ($old -ne '') {
         const int CopyDataId = 0x504C;
         static readonly string[] Titles = { "PontLAN - Receiver", "PontLAN - Receveur" };
 
-        Label addrCaption, codeCaption, statusLabel, hintLabel;
-        TextBox addrBox, codeBox;
-        CheckBox asAdminBox;
-        Button connectBtn, openBtn, adminBtn, disconnectBtn;
+        Label header, serverCaption, addrCaption, codeCaption, driveCaption, driveLetter, driveSub;
+        FieldBox addrBox, codeBox;
+        Toggle asAdminBox;
+        FluentButton connectBtn, openBtn, adminBtn, disconnectBtn, directBtn;
+        InfoBar statusBar, hintBar;
+        Chip chipLink, chipAdmin;
         NotifyIcon tray;
         ToolStripMenuItem trayOpen, trayAdmin, trayEnd;
         System.Windows.Forms.Timer keepAlive;
         string letter, server, labelKey, statusKey, lastCtlError, previousProfile, directBand;
         object[] statusArgs = new object[0];
         bool isAdmin, direct, busy;
-        Button directBtn;
 
         public ClientForm()
         {
-            Ui.Setup(this, 440, 486);
-            addrCaption = Ui.Add(this, new Label(), 20, 15, 270, 22);
-            Ui.Add(this, L.NewPicker(ApplyTexts), 300, 11, 120, 26);
-            addrBox = Ui.Add(this, new TextBox(), 20, 40, 400, 30);
-            addrBox.Font = new Font("Consolas", 13F);
-            codeCaption = Ui.Add(this, new Label(), 20, 78, 400, 22);
-            codeBox = Ui.Add(this, new TextBox(), 20, 101, 400, 36);
-            codeBox.Font = new Font("Consolas", 18F, FontStyle.Bold);
-            codeBox.CharacterCasing = CharacterCasing.Upper;
-            codeBox.MaxLength = 14;
-            asAdminBox = Ui.Add(this, new CheckBox(), 20, 145, 400, 24);
-            connectBtn = Ui.Add(this, new Button(), 20, 175, 400, 40);
-            statusLabel = Ui.Add(this, new Label(), 20, 222, 400, 50);
-            hintLabel = Ui.Add(this, new Label(), 20, 276, 400, 60);
-            hintLabel.BackColor = Color.FromArgb(255, 243, 205);
-            hintLabel.ForeColor = Color.FromArgb(102, 77, 3);
-            hintLabel.Padding = new Padding(6);
-            hintLabel.Visible = false;
-            openBtn = Ui.Add(this, new Button(), 20, 344, 195, 38);
-            adminBtn = Ui.Add(this, new Button(), 225, 344, 195, 38);
-            adminBtn.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold);
-            directBtn = Ui.Add(this, new Button(), 20, 390, 400, 38);
-            disconnectBtn = Ui.Add(this, new Button(), 20, 436, 400, 38);
+            Ui.Setup(this, 820, 580);
+            Ui.Add(this, new LogoMark { Glyph = Glyphs.MapDrive }, 28, 20, 36, 36);
+            header = Ui.Add(this, new Label { Font = Theme.Semibold(15f) }, 76, 22, 400, 32);
+            Ui.AddLanguage(this, 640, ApplyTexts);
+
+            var left = Ui.Add(this, new CardPanel(), 28, 76, 380, 258);
+            serverCaption = Ui.Add(left, new Label { Font = Theme.Semibold(11f) }, 20, 16, 340, 24);
+            addrCaption = Ui.Add(left, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 44, 340, 18);
+            addrBox = Ui.Add(left, new FieldBox(Theme.Mono(12f, false)), 20, 64, 340, 38);
+            codeCaption = Ui.Add(left, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 112, 340, 18);
+            codeBox = Ui.Add(left, new FieldBox(Theme.Mono(17f, true)), 20, 132, 340, 46);
+            codeBox.Box.CharacterCasing = CharacterCasing.Upper;
+            codeBox.Box.MaxLength = 14;
+            asAdminBox = Ui.Add(left, new Toggle(), 20, 192, 340, 52);
+            connectBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Primary, Glyph = Glyphs.Link }, 28, 346, 380, 44);
+            statusBar = Ui.Add(this, new InfoBar(), 28, 402, 380, 162);
+
+            var right = Ui.Add(this, new CardPanel(), 428, 76, 364, 300);
+            driveCaption = Ui.Add(right, new Label { Font = Theme.Semibold(11f) }, 20, 16, 324, 24);
+            Ui.Add(right, new LogoMark { Glyph = Glyphs.MapDrive }, 20, 50, 52, 52);
+            driveLetter = Ui.Add(right, new Label { Font = Theme.Semibold(20f) }, 84, 46, 260, 36);
+            driveSub = Ui.Add(right, new Label { Tag = "sub", Font = Theme.Ui(9f), AutoEllipsis = true }, 84, 82, 260, 20);
+            chipLink = Ui.Add(right, new Chip(), 20, 112, 100, 24);
+            chipAdmin = Ui.Add(right, new Chip { Kind = InfoKind.Error }, 126, 112, 100, 24);
+            openBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.FolderOpen }, 20, 148, 324, 40);
+            adminBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.Shield }, 20, 196, 324, 40);
+            directBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.Wifi }, 20, 244, 324, 40);
+            hintBar = Ui.Add(this, new InfoBar { Kind = InfoKind.Warning }, 428, 388, 364, 120);
+            disconnectBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Danger, Glyph = Glyphs.Stop }, 428, 520, 364, 44);
             AcceptButton = connectBtn;
             Ui.Done(this);
 
@@ -1921,6 +2986,7 @@ if ($old -ne '') {
             trayAdmin = new ToolStripMenuItem("", null, delegate { if (letter != null && !isAdmin && !busy) RequestAdmin(null, null, null); });
             trayEnd = new ToolStripMenuItem("", null, delegate { EndTransfer(); });
             menu.Items.AddRange(new ToolStripItem[] { trayOpen, trayAdmin, trayEnd });
+            menu.Renderer = new ThemedMenuRenderer();
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { BringUp(); };
 
@@ -1943,17 +3009,43 @@ if ($old -ne '') {
         void ApplyTexts()
         {
             Text = L.T("cli_title");
+            header.Text = L.T("tile_client_title");
+            serverCaption.Text = L.T("cli_card_server");
             addrCaption.Text = L.T("cli_addr");
             codeCaption.Text = L.T("srv_code");
             asAdminBox.Text = L.T("cli_asadmin");
+            asAdminBox.Description = L.T("cli_asadmin_d");
             connectBtn.Text = L.T("cli_connect");
-            hintLabel.Text = L.T("cli_hint");
+            driveCaption.Text = L.T("cli_card_drive");
+            hintBar.Text = L.T("cli_hint");
             openBtn.Text = trayOpen.Text = L.T("cli_open");
             adminBtn.Text = trayAdmin.Text = L.T("cli_admin");
             disconnectBtn.Text = trayEnd.Text = L.T("srv_end");
             directBtn.Text = L.T("cli_direct");
+            asAdminBox.Invalidate();
+            UpdateDrive();
             RenderStatus();
             if (letter != null) RegisterContextMenu(letter);
+        }
+
+        static InfoKind KindFor(string key)
+        {
+            switch (key)
+            {
+                case "cst_connected":
+                case "cst_dw_done": return InfoKind.Success;
+                case "cst_connected_admin": return InfoKind.Error;
+                case "cst_connecting":
+                case "cst_asking":
+                case "cst_reconnecting":
+                case "cst_dw_asking":
+                case "cst_dw_looking":
+                case "cst_dw_joining":
+                case "cst_dw_back": return InfoKind.Info;
+                case "cst_idle":
+                case "cst_ended": return InfoKind.Neutral;
+                default: return InfoKind.Warning;
+            }
         }
 
         void SetStatus(string key, params object[] args)
@@ -1961,6 +3053,7 @@ if ($old -ne '') {
             statusKey = key;
             statusArgs = args ?? new object[0];
             RenderStatus();
+            Application.DoEvents();
         }
 
         void SetRawStatus(string text)
@@ -1972,7 +3065,28 @@ if ($old -ne '') {
 
         void RenderStatus()
         {
-            statusLabel.Text = statusKey == null ? (statusArgs.Length > 0 ? statusArgs[0].ToString() : "") : L.F(statusKey, statusArgs);
+            statusBar.Kind = statusKey == null ? InfoKind.Warning : KindFor(statusKey);
+            statusBar.Text = statusKey == null ? (statusArgs.Length > 0 ? statusArgs[0].ToString() : "") : L.F(statusKey, statusArgs);
+        }
+
+        void UpdateDrive()
+        {
+            bool on = letter != null;
+            driveLetter.Text = on ? letter + ":" : L.T("cli_no_drive");
+            driveLetter.Font = on ? Theme.Semibold(20f) : Theme.Semibold(13f);
+            driveSub.Text = on ? "PontLAN (" + server + ")" : L.T("cli_no_drive_d");
+            chipLink.Visible = on;
+            chipAdmin.Visible = on && isAdmin;
+            if (!on) return;
+            chipLink.Kind = direct ? InfoKind.Info : InfoKind.Neutral;
+            chipLink.Text = direct ? L.F("badge_direct", directBand + " GHz") : L.T("badge_router");
+            chipAdmin.Text = L.T("badge_admin");
+            int gap = (int)(6 * Theme.Scale(this));
+            chipLink.Width = chipLink.Measure();
+            chipAdmin.Left = chipLink.Right + gap;
+            chipAdmin.Width = chipAdmin.Measure();
+            chipLink.Invalidate();
+            chipAdmin.Invalidate();
         }
 
         protected override void WndProc(ref Message m)
@@ -2074,23 +3188,36 @@ if ($old -ne '') {
 
         void ResetUi()
         {
-            addrBox.Enabled = codeBox.Enabled = connectBtn.Enabled = asAdminBox.Enabled = true;
+            SetFieldsLocked(false);
+            connectBtn.Enabled = asAdminBox.Enabled = true;
             openBtn.Enabled = adminBtn.Enabled = disconnectBtn.Enabled = directBtn.Enabled = false;
-            hintLabel.Visible = false;
-            statusLabel.ForeColor = SystemColors.ControlText;
+            hintBar.Visible = false;
             tray.Visible = false;
+            UpdateDrive();
+        }
+
+        void SetFieldsLocked(bool locked)
+        {
+            foreach (var f in new[] { addrBox, codeBox })
+            {
+                f.Box.ReadOnly = locked;
+                f.Box.TabStop = !locked;
+                f.Box.ForeColor = locked ? Theme.SubText : Theme.Text;
+            }
         }
 
         void SetConnectedUi()
         {
-            addrBox.Enabled = codeBox.Enabled = connectBtn.Enabled = asAdminBox.Enabled = false;
+            SetFieldsLocked(true);
+            connectBtn.Enabled = asAdminBox.Enabled = false;
             openBtn.Enabled = disconnectBtn.Enabled = true;
             adminBtn.Enabled = trayAdmin.Enabled = !isAdmin;
             directBtn.Enabled = !direct;
-            hintLabel.Visible = !isAdmin;
+            hintBar.Visible = !isAdmin;
             string tip = "PontLAN - " + letter + ": (" + server + ")" + (isAdmin ? " ADMIN" : "");
             tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
             tray.Visible = true;
+            UpdateDrive();
         }
 
         void SetLabel()
@@ -2178,9 +3305,9 @@ if ($old -ne '') {
 
         void Connect()
         {
-            string[] parts = addrBox.Text.Trim().Trim('\\').Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = addrBox.Box.Text.Trim().Trim('\\').Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             server = parts.Length > 0 ? parts[0] : "";
-            string code = Core.NormalizeCode(codeBox.Text);
+            string code = Core.NormalizeCode(codeBox.Box.Text);
             if (server.Length == 0) { SetStatus("cst_need_addr"); return; }
             if (code == null) { SetStatus("cst_need_code"); return; }
             string account = null, password = null;
@@ -2202,7 +3329,7 @@ if ($old -ne '') {
                 SetRawStatus(ErrorText(rc));
                 return;
             }
-            codeBox.Text = "";
+            codeBox.Box.Text = "";
             isAdmin = false;
             RegisterContextMenu(letter);
             SetConnectedUi();
@@ -2353,7 +3480,6 @@ if ($old -ne '') {
                     return;
                 }
                 isAdmin = true;
-                statusLabel.ForeColor = Color.Firebrick;
                 SetStatus("cst_connected_admin", letter);
                 tray.ShowBalloonTip(6000, L.T("tray_admin_title"), L.F("tray_admin_text", letter), ToolTipIcon.Warning);
                 OpenPath(openPath);
@@ -2487,6 +3613,7 @@ if ($old -ne '') {
                 else rest.Add(args[i]);
             }
             L.Load(forcedLang);
+            Theme.Init();
             try { Native.SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -2496,6 +3623,15 @@ if ($old -ne '') {
                 if (rest.Count > 1) ClientForm.SendOpenAdmin(rest[1]);
                 return;
             }
+            var themeTimer = new System.Windows.Forms.Timer { Interval = 1500 };
+            themeTimer.Tick += delegate
+            {
+                bool dark = Theme.ReadSystemDark();
+                if (dark == Theme.Dark) return;
+                Theme.SetDark(dark);
+                foreach (Form f in Application.OpenForms) Theme.Apply(f);
+            };
+            themeTimer.Start();
             if (mode == null)
             {
                 using (var start = new StartForm())
