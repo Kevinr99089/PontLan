@@ -27,8 +27,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("PontLAN")]
 [assembly: AssemblyProduct("PontLAN")]
 [assembly: AssemblyDescription("Temporary, code-protected network drive between two PCs on the same LAN")]
-[assembly: AssemblyVersion("1.0.6.0")]
-[assembly: AssemblyFileVersion("1.0.6.0")]
+[assembly: AssemblyVersion("1.0.7.0")]
+[assembly: AssemblyFileVersion("1.0.7.0")]
 
 namespace PontLAN
 {
@@ -1298,14 +1298,36 @@ if ($old -ne '') {
             return Cached("ic" + size, () => new Font(IconFontName, size));
         }
 
-        public static float Scale(Graphics g)
+        public static float ZoomOf(System.Windows.Forms.Control c)
         {
-            return g.DpiX / 96f;
+            var f = c.FindForm() as ZoomForm;
+            return f == null ? 1f : f.Zoom;
+        }
+
+        public static float SnapZoom(float z)
+        {
+            return (float)Math.Round(z * 20f) / 20f;
+        }
+
+        public static float FontZoom(System.Windows.Forms.Control c)
+        {
+            return SnapZoom(ZoomOf(c));
+        }
+
+        public static Font Scaled(Font f, float z)
+        {
+            if (f == null || Math.Abs(z - 1f) < 0.001f) return f;
+            return Cached("sc" + f.Name + "|" + f.SizeInPoints + "|" + (int)f.Style + "@" + z, () => new Font(f.FontFamily, f.SizeInPoints * z, f.Style, GraphicsUnit.Point));
+        }
+
+        public static float Scale(Graphics g, System.Windows.Forms.Control c)
+        {
+            return g.DpiX / 96f * ZoomOf(c);
         }
 
         public static float Scale(System.Windows.Forms.Control c)
         {
-            using (var g = c.CreateGraphics()) return g.DpiX / 96f;
+            using (var g = c.CreateGraphics()) return g.DpiX / 96f * ZoomOf(c);
         }
 
         public static GraphicsPath Round(RectangleF r, float radius)
@@ -1411,7 +1433,7 @@ if ($old -ne '') {
         protected override void OnPaintBackground(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 8 * s, Theme.Card, Theme.Border);
         }
@@ -1479,7 +1501,7 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             Color bg, fg, border;
             if (!Enabled)
@@ -1555,7 +1577,8 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float fz = Theme.FontZoom(this);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             Color bg = pressed ? Theme.ControlPressed : hover ? Theme.ControlHover : Theme.Card;
             Color border = hover || Focused ? Theme.Accent : Theme.Border;
@@ -1563,10 +1586,10 @@ if ($old -ne '') {
             int pad = (int)(20 * s);
             var badge = new RectangleF(pad, pad, 44 * s, 44 * s);
             Theme.FillRound(g, badge, 8 * s, Theme.Accent, Color.Empty);
-            Theme.Draw(g, Glyph, Theme.Icons(18f), Rectangle.Round(badge), Theme.OnAccent, Theme.Accent, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            Theme.Draw(g, Glyph, Theme.Icons(18f * fz), Rectangle.Round(badge), Theme.OnAccent, Theme.Accent, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             int y = (int)(pad + 58 * s);
-            Theme.Draw(g, Title, Theme.Semibold(12.5f), new Rectangle(pad, y, Width - 2 * pad, (int)(26 * s)), Theme.Text, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
-            Theme.Draw(g, Description, Theme.Ui(9.5f), new Rectangle(pad, y + (int)(30 * s), Width - 2 * pad, Height - y - (int)(30 * s) - pad / 2), Theme.SubText, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+            Theme.Draw(g, Title, Theme.Semibold(12.5f * fz), new Rectangle(pad, y, Width - 2 * pad, (int)(26 * s)), Theme.Text, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            Theme.Draw(g, Description, Theme.Ui(9.5f * fz), new Rectangle(pad, y + (int)(30 * s), Width - 2 * pad, Height - y - (int)(30 * s) - pad / 2), Theme.SubText, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
         }
     }
 
@@ -1617,7 +1640,8 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float fz = Theme.FontZoom(this);
+            float s = Theme.Scale(g, this);
             Color surface = Theme.Surface(this);
             g.Clear(surface);
             float w = 40 * s, h = 20 * s;
@@ -1651,8 +1675,8 @@ if ($old -ne '') {
                 }
             }
             int textW = (int)(Width - w - 16 * s);
-            Theme.Draw(g, Text, Theme.Semibold(10f), new Rectangle(0, 0, textW, (int)(22 * s)), fg, surface, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
-            Theme.Draw(g, Description, Theme.Ui(9f), new Rectangle(0, (int)(22 * s), textW, Height - (int)(22 * s)), Enabled ? Theme.SubText : Theme.DisabledText, surface, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+            Theme.Draw(g, Text, Theme.Semibold(10f * fz), new Rectangle(0, 0, textW, (int)(22 * s)), fg, surface, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            Theme.Draw(g, Description, Theme.Ui(9f * fz), new Rectangle(0, (int)(22 * s), textW, Height - (int)(22 * s)), Enabled ? Theme.SubText : Theme.DisabledText, surface, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
         }
     }
 
@@ -1687,7 +1711,7 @@ if ($old -ne '') {
         protected override void OnPaintBackground(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             Theme.FillRound(g, r, 5 * s, Theme.Field, Theme.FieldBorder);
@@ -1746,7 +1770,7 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 5 * s, Enabled ? Theme.Control : Theme.DisabledBg, Focused && ShowFocusCues ? Theme.Text : Theme.Border);
             if (Items.Length == 0) return;
@@ -1792,7 +1816,8 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float fz = Theme.FontZoom(this);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             string[] groups = code.Length > 0 ? code.Split('-') : new[] { "····", "····", "····" };
             float gap = 10 * s;
@@ -1802,7 +1827,7 @@ if ($old -ne '') {
             {
                 var r = new RectangleF(i * (w + gap), 0.5f, w - 1, Height - 1.5f);
                 Theme.FillRound(g, r, 6 * s, Theme.Well, Theme.Border);
-                Theme.Draw(g, groups[i], Theme.Mono(22f, true), Rectangle.Round(r), fg, Theme.Well, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                Theme.Draw(g, groups[i], Theme.Mono(22f * fz, true), Rectangle.Round(r), fg, Theme.Well, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
                 if (dim && code.Length > 0)
                 {
                     using (var pen = new Pen(Theme.SubText, 1.5f * s))
@@ -1832,7 +1857,7 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             if (value < 0) return;
             float h = Math.Min(Height, 4 * s);
@@ -1863,7 +1888,8 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float fz = Theme.FontZoom(this);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             Color bg, icon;
             string glyph;
@@ -1878,7 +1904,7 @@ if ($old -ne '') {
             Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 8 * s, bg, Theme.Border);
             int pad = (int)(14 * s);
             int ix = pad, iw = (int)(22 * s);
-            Theme.Draw(g, glyph, Theme.Icons(13f), new Rectangle(ix, pad, iw, (int)(22 * s)), icon, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine);
+            Theme.Draw(g, glyph, Theme.Icons(13f * fz), new Rectangle(ix, pad, iw, (int)(22 * s)), icon, bg, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine);
             int tx = Theme.IconFontName != null ? ix + iw + (int)(8 * s) : pad;
             int tw = Width - tx - pad;
             string all = Text ?? "";
@@ -1886,9 +1912,9 @@ if ($old -ne '') {
             string title = nl >= 0 ? all.Substring(0, nl) : all;
             string body = nl >= 0 ? all.Substring(nl + 1) : "";
             var tf = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak;
-            Size th = TextRenderer.MeasureText(g, title, Theme.Semibold(10f), new Size(tw, 1000), tf | TextFormatFlags.NoPadding);
-            Theme.Draw(g, title, Theme.Semibold(10f), new Rectangle(tx, pad, tw, th.Height), Theme.Text, bg, tf);
-            Theme.Draw(g, body, Theme.Ui(9.5f), new Rectangle(tx, pad + th.Height + (int)(4 * s), tw, Height - pad - th.Height - (int)(8 * s)), Theme.Text, bg, tf | TextFormatFlags.EndEllipsis);
+            Size th = TextRenderer.MeasureText(g, title, Theme.Semibold(10f * fz), new Size(tw, 1000), tf | TextFormatFlags.NoPadding);
+            Theme.Draw(g, title, Theme.Semibold(10f * fz), new Rectangle(tx, pad, tw, th.Height), Theme.Text, bg, tf);
+            Theme.Draw(g, body, Theme.Ui(9.5f * fz), new Rectangle(tx, pad + th.Height + (int)(4 * s), tw, Height - pad - th.Height - (int)(8 * s)), Theme.Text, bg, tf | TextFormatFlags.EndEllipsis);
         }
     }
 
@@ -1903,9 +1929,10 @@ if ($old -ne '') {
 
         public int Measure()
         {
+            float fz = Theme.FontZoom(this);
             using (var g = CreateGraphics())
             {
-                return TextRenderer.MeasureText(g, Text ?? "", Theme.Semibold(8.5f), Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + (int)(20 * Theme.Scale(g));
+                return TextRenderer.MeasureText(g, Text ?? "", Theme.Semibold(8.5f * fz), Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + (int)(20 * Theme.Scale(g, this));
             }
         }
 
@@ -1924,11 +1951,12 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
+            float fz = Theme.FontZoom(this);
             g.Clear(Theme.Surface(this));
             Color bg, fg;
             Colors(Kind, out bg, out fg);
             Theme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), (Height - 1) / 2f, bg, Color.Empty);
-            Theme.Draw(g, Text, Theme.Semibold(8.5f), ClientRectangle, fg, bg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            Theme.Draw(g, Text, Theme.Semibold(8.5f * fz), ClientRectangle, fg, bg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
         }
     }
 
@@ -2001,12 +2029,13 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float fz = Theme.FontZoom(this);
+            float s = Theme.Scale(g, this);
             Color surface = Theme.Surface(this);
             g.Clear(surface);
             if (items.Count == 0)
             {
-                Theme.Draw(g, EmptyText, Theme.Ui(9.5f), ClientRectangle, Theme.SubText, surface, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                Theme.Draw(g, EmptyText, Theme.Ui(9.5f * fz), ClientRectangle, Theme.SubText, surface, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
                 return;
             }
             int rh = RowHeight;
@@ -2016,11 +2045,11 @@ if ($old -ne '') {
                 Color bg = i == hoverRow ? Theme.ControlHover : Theme.Well;
                 Theme.FillRound(g, r, 5 * s, bg, Theme.Border);
                 int pad = (int)(12 * s);
-                Theme.Draw(g, items[i][0], Theme.Mono(11f, false), new Rectangle(pad, (int)r.Y, Width / 2, (int)r.Height), Theme.Text, bg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                Theme.Draw(g, items[i][0], Theme.Mono(11f * fz, false), new Rectangle(pad, (int)r.Y, Width / 2, (int)r.Height), Theme.Text, bg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
                 string label = L.T(items[i][1]);
                 Color cb, cf;
                 Chip.Colors(KindOf(items[i][1]), out cb, out cf);
-                var font = Theme.Semibold(8.5f);
+                var font = Theme.Semibold(8.5f * fz);
                 int cw = TextRenderer.MeasureText(g, label, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + (int)(18 * s);
                 int copyW = Theme.IconFontName != null ? (int)(26 * s) : 0;
                 var chip = new RectangleF(Width - pad - copyW - cw, r.Y + (r.Height - 22 * s) / 2, cw, 22 * s);
@@ -2028,7 +2057,7 @@ if ($old -ne '') {
                 Theme.Draw(g, label, font, Rectangle.Round(chip), cf, cb, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
                 if (copyW > 0)
                 {
-                    Theme.Draw(g, Glyphs.Copy, Theme.Icons(10f), new Rectangle(Width - pad - copyW + (int)(8 * s), (int)r.Y, copyW, (int)r.Height), i == hoverRow ? Theme.Accent : Theme.SubText, bg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+                    Theme.Draw(g, Glyphs.Copy, Theme.Icons(10f * fz), new Rectangle(Width - pad - copyW + (int)(8 * s), (int)r.Y, copyW, (int)r.Height), i == hoverRow ? Theme.Accent : Theme.SubText, bg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
                 }
             }
         }
@@ -2094,7 +2123,7 @@ if ($old -ne '') {
             Click += delegate
             {
                 foreach (ToolStripMenuItem it in menu.Items) it.Checked = (bool)it.Tag == L.Fr;
-                menu.Font = Theme.Ui(9.75f);
+                menu.Font = Theme.Ui(9.75f * Theme.FontZoom(this));
                 menu.Show(this, new Point(0, Height + 2));
             };
             Text = L.Fr ? "Français" : "English";
@@ -2115,9 +2144,10 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            Font f = Theme.Icons(7.5f);
+            float fz = Theme.FontZoom(this);
+            Font f = Theme.Icons(7.5f * fz);
             if (f == null) return;
-            float s = Theme.Scale(e.Graphics);
+            float s = Theme.Scale(e.Graphics, this);
             var r = new Rectangle(Width - (int)(24 * s), 0, (int)(16 * s), Height);
             TextRenderer.DrawText(e.Graphics, "\uE70D", f, r, Enabled ? Theme.SubText : Theme.DisabledText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
         }
@@ -2135,15 +2165,229 @@ if ($old -ne '') {
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            float s = Theme.Scale(g);
+            float fz = Theme.FontZoom(this);
+            float s = Theme.Scale(g, this);
             g.Clear(Theme.Surface(this));
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             Theme.FillRound(g, r, 9 * s, Theme.Accent, Color.Empty);
-            Theme.Draw(g, Glyph, Theme.Icons(Height / s * 0.36f), ClientRectangle, Theme.OnAccent, Theme.Accent, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            Theme.Draw(g, Glyph, Theme.Icons(Height / s * 0.36f * fz), ClientRectangle, Theme.OnAccent, Theme.Accent, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
         }
     }
 
-    class StartForm : Form
+    class ZoomForm : Form
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        struct RECT
+        {
+            public int Left, Top, Right, Bottom;
+        }
+
+        public float Zoom = 1f;
+        Size baseClient;
+        readonly List<KeyValuePair<System.Windows.Forms.Control, Rectangle>> baseBounds = new List<KeyValuePair<System.Windows.Forms.Control, Rectangle>>();
+        readonly List<KeyValuePair<System.Windows.Forms.Control, Font>> baseFonts = new List<KeyValuePair<System.Windows.Forms.Control, Font>>();
+        string zoomKey;
+        bool captured, applying, resizable, wasMaximized;
+        const float MinZoom = 0.75f, MaxZoom = 2.5f;
+
+        void Walk(System.Windows.Forms.Control parent)
+        {
+            foreach (System.Windows.Forms.Control c in parent.Controls)
+            {
+                baseBounds.Add(new KeyValuePair<System.Windows.Forms.Control, Rectangle>(c, c.Bounds));
+                baseFonts.Add(new KeyValuePair<System.Windows.Forms.Control, Font>(c, c.Font));
+                Walk(c);
+            }
+        }
+
+        protected void CaptureLayout(string key, float initialZoom)
+        {
+            baseClient = ClientSize;
+            Walk(this);
+            captured = true;
+            zoomKey = key;
+            resizable = key != null;
+            if (resizable)
+            {
+                FormBorderStyle = FormBorderStyle.Sizable;
+                MaximizeBox = true;
+            }
+            float z = key != null ? LoadZoom(key) : initialZoom;
+            if (Math.Abs(z - 1f) > 0.001f) ApplyZoom(z, true);
+            if (resizable && LoadMaximized(key)) WindowState = FormWindowState.Maximized;
+        }
+
+        Rectangle WorkArea()
+        {
+            try { return Screen.FromControl(this).WorkingArea; }
+            catch { return Screen.PrimaryScreen.WorkingArea; }
+        }
+
+        float MaxFit()
+        {
+            var work = WorkArea();
+            int ncW = Width - ClientSize.Width, ncH = Height - ClientSize.Height;
+            float zw = (work.Width - ncW) / (float)baseClient.Width;
+            float zh = (work.Height - ncH) / (float)baseClient.Height;
+            return Math.Max(MinZoom, Math.Min(MaxZoom, Math.Min(zw, zh)));
+        }
+
+        public void ApplyZoom(float z, bool resizeWindow)
+        {
+            if (!captured) return;
+            z = Math.Max(MinZoom, Math.Min(MaxFit(), z));
+            Arrange(z, 0, 0, resizeWindow);
+        }
+
+        void Arrange(float z, int ox, int oy, bool resizeWindow)
+        {
+            applying = true;
+            try
+            {
+                Zoom = z;
+                float fz = Theme.SnapZoom(z);
+                SuspendLayout();
+                if (resizeWindow) ClientSize = new Size((int)Math.Round(baseClient.Width * z), (int)Math.Round(baseClient.Height * z));
+                foreach (var kv in baseBounds)
+                {
+                    var b = kv.Value;
+                    int dx = kv.Key.Parent == this ? ox : 0;
+                    int dy = kv.Key.Parent == this ? oy : 0;
+                    kv.Key.Bounds = new Rectangle((int)Math.Round(b.X * z) + dx, (int)Math.Round(b.Y * z) + dy, (int)Math.Round(b.Width * z), (int)Math.Round(b.Height * z));
+                }
+                foreach (var kv in baseFonts) kv.Key.Font = Theme.Scaled(kv.Value, fz);
+                ResumeLayout(true);
+                OnZoomed();
+                Invalidate(true);
+            }
+            finally
+            {
+                applying = false;
+            }
+        }
+
+        void FitMaximized()
+        {
+            var cs = ClientSize;
+            if (cs.Width <= 0 || cs.Height <= 0) return;
+            float z = Math.Min(cs.Width / (float)baseClient.Width, cs.Height / (float)baseClient.Height);
+            z = Math.Max(MinZoom, Math.Min(MaxZoom, z));
+            int ox = (int)Math.Round((cs.Width - baseClient.Width * z) / 2);
+            int oy = (int)Math.Round((cs.Height - baseClient.Height * z) / 2);
+            Arrange(z, Math.Max(0, ox), Math.Max(0, oy), false);
+        }
+
+        protected virtual void OnZoomed()
+        {
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (!captured || applying || !resizable || baseClient.Width == 0) return;
+            if (WindowState == FormWindowState.Maximized)
+            {
+                FitMaximized();
+                wasMaximized = true;
+                return;
+            }
+            if (WindowState != FormWindowState.Normal) return;
+            float z = ClientSize.Width / (float)baseClient.Width;
+            if (wasMaximized || Math.Abs(z - Zoom) > 0.001f) Arrange(Math.Max(MinZoom, z), 0, 0, false);
+            wasMaximized = false;
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (resizable && zoomKey != null) SaveMaximized(zoomKey, WindowState == FormWindowState.Maximized);
+            base.OnFormClosing(e);
+        }
+
+        protected override void OnResizeEnd(EventArgs e)
+        {
+            base.OnResizeEnd(e);
+            if (resizable && zoomKey != null && WindowState == FormWindowState.Normal) SaveZoom(zoomKey, Zoom);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0214 && captured && resizable && baseClient.Height > 0)
+            {
+                var r = (RECT)Marshal.PtrToStructure(m.LParam, typeof(RECT));
+                int ncW = Width - ClientSize.Width, ncH = Height - ClientSize.Height;
+                double ratio = baseClient.Width / (double)baseClient.Height;
+                int edge = m.WParam.ToInt32();
+                int w = r.Right - r.Left - ncW;
+                int h = r.Bottom - r.Top - ncH;
+                if (edge == 3 || edge == 6) w = (int)Math.Round(h * ratio);
+                int minW = (int)Math.Round(baseClient.Width * MinZoom);
+                int maxW = (int)Math.Round(baseClient.Width * MaxFit());
+                w = Math.Max(minW, Math.Min(maxW, w));
+                h = (int)Math.Round(w / ratio);
+                if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - (w + ncW);
+                else r.Right = r.Left + w + ncW;
+                if (edge == 3 || edge == 4 || edge == 5) r.Top = r.Bottom - (h + ncH);
+                else r.Bottom = r.Top + h + ncH;
+                Marshal.StructureToPtr(r, m.LParam, false);
+                m.Result = new IntPtr(1);
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
+        static bool LoadMaximized(string key)
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\PontLAN"))
+                {
+                    return k != null && (k.GetValue("Max_" + key) as string) == "1";
+                }
+            }
+            catch { return false; }
+        }
+
+        static void SaveMaximized(string key, bool max)
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\PontLAN"))
+                {
+                    k.SetValue("Max_" + key, max ? "1" : "0", RegistryValueKind.String);
+                }
+            }
+            catch { }
+        }
+
+        static float LoadZoom(string key)
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\PontLAN"))
+                {
+                    string v = k == null ? null : k.GetValue("Zoom_" + key) as string;
+                    float z;
+                    if (v != null && float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out z)) return z;
+                }
+            }
+            catch { }
+            return 1f;
+        }
+
+        static void SaveZoom(string key, float z)
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\PontLAN"))
+                {
+                    k.SetValue("Zoom_" + key, z.ToString("0.000", CultureInfo.InvariantCulture), RegistryValueKind.String);
+                }
+            }
+            catch { }
+        }
+    }
+
+    class StartForm : ZoomForm
     {
         public string Choice;
         Label subtitle, question, footer;
@@ -2151,21 +2395,22 @@ if ($old -ne '') {
 
         public StartForm()
         {
-            Ui.Setup(this, 560, 384);
+            Ui.Setup(this, 704, 396);
             Text = "PontLAN";
             Ui.Add(this, new LogoMark(), 28, 24, 44, 44);
-            var title = Ui.Add(this, new Label { Text = "PontLAN", Font = Theme.Semibold(16f) }, 84, 20, 260, 30);
-            subtitle = Ui.Add(this, new Label { Tag = "sub" }, 84, 50, 280, 20);
-            Ui.AddLanguage(this, 380, ApplyTexts);
-            question = Ui.Add(this, new Label { Font = Theme.Semibold(11f) }, 28, 100, 504, 24);
-            server = Ui.Add(this, new Tile { Glyph = Glyphs.Share }, 28, 136, 244, 184);
-            client = Ui.Add(this, new Tile { Glyph = Glyphs.MapDrive }, 288, 136, 244, 184);
-            footer = Ui.Add(this, new Label { Tag = "sub", Font = Theme.Ui(8.5f) }, 28, 340, 504, 20);
+            var title = Ui.Add(this, new Label { Text = "PontLAN", Font = Theme.Semibold(16f) }, 84, 20, 300, 30);
+            subtitle = Ui.Add(this, new Label { Tag = "sub" }, 84, 50, 400, 20);
+            Ui.AddLanguage(this, 524, ApplyTexts);
+            question = Ui.Add(this, new Label { Font = Theme.Semibold(11f) }, 28, 100, 648, 24);
+            server = Ui.Add(this, new Tile { Glyph = Glyphs.Share }, 28, 136, 316, 184);
+            client = Ui.Add(this, new Tile { Glyph = Glyphs.MapDrive }, 360, 136, 316, 184);
+            footer = Ui.Add(this, new Label { Tag = "sub", Font = Theme.Ui(8.5f) }, 28, 350, 648, 20);
             server.Click += delegate { Choice = "--server"; Close(); };
             client.Click += delegate { Choice = "--client"; Close(); };
             title.TabStop = false;
             ApplyTexts();
             Ui.Done(this);
+            CaptureLayout("start", 1f);
         }
 
         void ApplyTexts()
@@ -2182,7 +2427,7 @@ if ($old -ne '') {
         }
     }
 
-    class ServerForm : Form
+    class ServerForm : ZoomForm
     {
         Label header, whatCaption, folderCaption, codeCaption, addrCaption, addrHint, wifiCaption, wifiDesc, hotspotLabel;
         FieldBox folderBox;
@@ -2206,41 +2451,42 @@ if ($old -ne '') {
 
         public ServerForm()
         {
-            Ui.Setup(this, 880, 604);
+            Ui.Setup(this, 1024, 576);
             Ui.Add(this, new LogoMark { Glyph = Glyphs.Share }, 28, 20, 36, 36);
-            header = Ui.Add(this, new Label { Font = Theme.Semibold(15f) }, 76, 22, 400, 32);
-            Ui.AddLanguage(this, 700, ApplyTexts);
+            header = Ui.Add(this, new Label { Font = Theme.Semibold(15f) }, 76, 22, 500, 32);
+            Ui.AddLanguage(this, 844, ApplyTexts);
 
-            var what = Ui.Add(this, new CardPanel(), 28, 76, 400, 248);
-            whatCaption = Ui.Add(what, new Label { Font = Theme.Semibold(11f) }, 20, 16, 360, 24);
-            folderCaption = Ui.Add(what, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 44, 360, 18);
-            folderBox = Ui.Add(what, new FieldBox(Theme.Ui(10f)), 20, 66, 246, 36);
+            var what = Ui.Add(this, new CardPanel(), 28, 72, 440, 236);
+            whatCaption = Ui.Add(what, new Label { Font = Theme.Semibold(11f) }, 20, 16, 400, 24);
+            folderCaption = Ui.Add(what, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 44, 400, 18);
+            folderBox = Ui.Add(what, new FieldBox(Theme.Ui(10f)), 20, 66, 286, 36);
             folderBox.Box.ReadOnly = true;
-            browseBtn = Ui.Add(what, new FluentButton { Glyph = Glyphs.Folder }, 274, 66, 106, 36);
-            readOnlyBox = Ui.Add(what, new Toggle(), 20, 118, 360, 52);
-            compressBox = Ui.Add(what, new Toggle(), 20, 180, 360, 52);
+            browseBtn = Ui.Add(what, new FluentButton { Glyph = Glyphs.Folder }, 314, 66, 106, 36);
+            readOnlyBox = Ui.Add(what, new Toggle(), 20, 116, 400, 52);
+            compressBox = Ui.Add(what, new Toggle(), 20, 172, 400, 52);
 
-            startBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Primary, Glyph = Glyphs.Play }, 28, 340, 400, 44);
-            statusBar = Ui.Add(this, new InfoBar(), 28, 396, 400, 136);
-            stopBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Danger, Glyph = Glyphs.Stop }, 28, 544, 400, 44);
+            startBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Primary, Glyph = Glyphs.Play }, 28, 320, 440, 44);
+            statusBar = Ui.Add(this, new InfoBar(), 28, 376, 440, 124);
+            stopBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Danger, Glyph = Glyphs.Stop }, 28, 512, 440, 44);
 
-            var conn = Ui.Add(this, new CardPanel(), 448, 76, 404, 316);
-            codeCaption = Ui.Add(conn, new Label { Font = Theme.Semibold(11f) }, 20, 16, 364, 24);
-            codeLabel = Ui.Add(conn, new CodeDisplay(), 20, 48, 364, 62);
-            codeLife = Ui.Add(conn, new ProgressLine(), 20, 118, 364, 8);
-            addrCaption = Ui.Add(conn, new Label { Font = Theme.Semibold(11f) }, 20, 140, 364, 24);
-            addrHint = Ui.Add(conn, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 164, 364, 18);
-            addrList = Ui.Add(conn, new AddressList(), 20, 188, 364, 112);
+            var conn = Ui.Add(this, new CardPanel(), 488, 72, 508, 300);
+            codeCaption = Ui.Add(conn, new Label { Font = Theme.Semibold(11f) }, 20, 16, 468, 24);
+            codeLabel = Ui.Add(conn, new CodeDisplay(), 20, 46, 468, 60);
+            codeLife = Ui.Add(conn, new ProgressLine(), 20, 114, 468, 8);
+            addrCaption = Ui.Add(conn, new Label { Font = Theme.Semibold(11f) }, 20, 132, 468, 24);
+            addrHint = Ui.Add(conn, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 156, 468, 18);
+            addrList = Ui.Add(conn, new AddressList(), 20, 180, 468, 108);
 
-            var wifi = Ui.Add(this, new CardPanel(), 448, 404, 404, 184);
-            wifiCaption = Ui.Add(wifi, new Label { Font = Theme.Semibold(11f) }, 20, 16, 364, 24);
-            wifiDesc = Ui.Add(wifi, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 42, 364, 18);
-            bandBox = Ui.Add(wifi, new Segmented { Items = new[] { "5 GHz", "6 GHz" } }, 20, 70, 170, 36);
-            hotspotBtn = Ui.Add(wifi, new FluentButton { Glyph = Glyphs.Wifi }, 200, 70, 184, 36);
-            hotspotLabel = Ui.Add(wifi, new Label { Font = Theme.Ui(9.5f) }, 20, 116, 364, 56);
+            var wifi = Ui.Add(this, new CardPanel(), 488, 384, 508, 172);
+            wifiCaption = Ui.Add(wifi, new Label { Font = Theme.Semibold(11f) }, 20, 16, 468, 24);
+            wifiDesc = Ui.Add(wifi, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 42, 468, 18);
+            bandBox = Ui.Add(wifi, new Segmented { Items = new[] { "5 GHz", "6 GHz" } }, 20, 68, 200, 36);
+            hotspotBtn = Ui.Add(wifi, new FluentButton { Glyph = Glyphs.Wifi }, 230, 68, 258, 36);
+            hotspotLabel = Ui.Add(wifi, new Label { Font = Theme.Ui(9.5f) }, 20, 112, 468, 50);
             bandBox.SelectedIndex = Hotspot.LoadSixGhz() ? 1 : 0;
             bandBox.SelectedIndexChanged += delegate { Hotspot.SaveSixGhz(bandBox.SelectedIndex == 1); };
             Ui.Done(this);
+            CaptureLayout("server", 1f);
 
             timer = new System.Windows.Forms.Timer { Interval = 1000 };
             timer.Tick += delegate { try { Tick(); } catch { } };
@@ -2677,11 +2923,11 @@ if ($old -ne '') {
         }
     }
 
-    class AdminDialog : Form
+    class AdminDialog : ZoomForm
     {
         public TextBox AccountBox, PasswordBox;
 
-        public AdminDialog()
+        public AdminDialog(float zoom)
         {
             Ui.Setup(this, 460, 352);
             Text = L.T("adm_title");
@@ -2707,6 +2953,7 @@ if ($old -ne '') {
             CancelButton = cancel;
             mark.TabStop = false;
             Ui.Done(this);
+            CaptureLayout(null, zoom);
             Shown += delegate { AccountBox.Focus(); };
         }
     }
@@ -2927,7 +3174,7 @@ if ($old -ne '') {
         }
     }
 
-    class ClientForm : Form
+    class ClientForm : ZoomForm
     {
         const string VerbKey = @"Software\Classes\Directory\shell\PontLANAdmin";
         const int CopyDataId = 0x504C;
@@ -2948,37 +3195,38 @@ if ($old -ne '') {
 
         public ClientForm()
         {
-            Ui.Setup(this, 820, 580);
+            Ui.Setup(this, 1024, 576);
             Ui.Add(this, new LogoMark { Glyph = Glyphs.MapDrive }, 28, 20, 36, 36);
-            header = Ui.Add(this, new Label { Font = Theme.Semibold(15f) }, 76, 22, 400, 32);
-            Ui.AddLanguage(this, 640, ApplyTexts);
+            header = Ui.Add(this, new Label { Font = Theme.Semibold(15f) }, 76, 22, 500, 32);
+            Ui.AddLanguage(this, 844, ApplyTexts);
 
-            var left = Ui.Add(this, new CardPanel(), 28, 76, 380, 258);
-            serverCaption = Ui.Add(left, new Label { Font = Theme.Semibold(11f) }, 20, 16, 340, 24);
-            addrCaption = Ui.Add(left, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 44, 340, 18);
-            addrBox = Ui.Add(left, new FieldBox(Theme.Mono(12f, false)), 20, 64, 340, 38);
-            codeCaption = Ui.Add(left, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 112, 340, 18);
-            codeBox = Ui.Add(left, new FieldBox(Theme.Mono(17f, true)), 20, 132, 340, 46);
+            var left = Ui.Add(this, new CardPanel(), 28, 72, 440, 256);
+            serverCaption = Ui.Add(left, new Label { Font = Theme.Semibold(11f) }, 20, 16, 400, 24);
+            addrCaption = Ui.Add(left, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 44, 400, 18);
+            addrBox = Ui.Add(left, new FieldBox(Theme.Mono(12f, false)), 20, 64, 400, 38);
+            codeCaption = Ui.Add(left, new Label { Tag = "sub", Font = Theme.Ui(9f) }, 20, 110, 400, 18);
+            codeBox = Ui.Add(left, new FieldBox(Theme.Mono(17f, true)), 20, 130, 400, 46);
             codeBox.Box.CharacterCasing = CharacterCasing.Upper;
             codeBox.Box.MaxLength = 14;
-            asAdminBox = Ui.Add(left, new Toggle(), 20, 192, 340, 52);
-            connectBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Primary, Glyph = Glyphs.Link }, 28, 346, 380, 44);
-            statusBar = Ui.Add(this, new InfoBar(), 28, 402, 380, 162);
+            asAdminBox = Ui.Add(left, new Toggle(), 20, 190, 400, 52);
+            connectBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Primary, Glyph = Glyphs.Link }, 28, 340, 440, 44);
+            statusBar = Ui.Add(this, new InfoBar(), 28, 396, 440, 160);
 
-            var right = Ui.Add(this, new CardPanel(), 428, 76, 364, 300);
-            driveCaption = Ui.Add(right, new Label { Font = Theme.Semibold(11f) }, 20, 16, 324, 24);
+            var right = Ui.Add(this, new CardPanel(), 488, 72, 508, 296);
+            driveCaption = Ui.Add(right, new Label { Font = Theme.Semibold(11f) }, 20, 16, 468, 24);
             Ui.Add(right, new LogoMark { Glyph = Glyphs.MapDrive }, 20, 50, 52, 52);
-            driveLetter = Ui.Add(right, new Label { Font = Theme.Semibold(20f) }, 84, 46, 260, 36);
-            driveSub = Ui.Add(right, new Label { Tag = "sub", Font = Theme.Ui(9f), AutoEllipsis = true }, 84, 82, 260, 20);
+            driveLetter = Ui.Add(right, new Label { Font = Theme.Semibold(20f) }, 84, 46, 404, 36);
+            driveSub = Ui.Add(right, new Label { Tag = "sub", Font = Theme.Ui(9f), AutoEllipsis = true }, 84, 82, 404, 20);
             chipLink = Ui.Add(right, new Chip(), 20, 112, 100, 24);
             chipAdmin = Ui.Add(right, new Chip { Kind = InfoKind.Error }, 126, 112, 100, 24);
-            openBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.FolderOpen }, 20, 148, 324, 40);
-            adminBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.Shield }, 20, 196, 324, 40);
-            directBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.Wifi }, 20, 244, 324, 40);
-            hintBar = Ui.Add(this, new InfoBar { Kind = InfoKind.Warning }, 428, 388, 364, 120);
-            disconnectBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Danger, Glyph = Glyphs.Stop }, 428, 520, 364, 44);
+            openBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.FolderOpen }, 20, 148, 468, 40);
+            adminBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.Shield }, 20, 196, 468, 40);
+            directBtn = Ui.Add(right, new FluentButton { Glyph = Glyphs.Wifi }, 20, 244, 468, 40);
+            hintBar = Ui.Add(this, new InfoBar { Kind = InfoKind.Warning }, 488, 380, 508, 120);
+            disconnectBtn = Ui.Add(this, new FluentButton { Kind = ButtonKind.Danger, Glyph = Glyphs.Stop }, 488, 512, 508, 44);
             AcceptButton = connectBtn;
             Ui.Done(this);
+            CaptureLayout("client", 1f);
 
             tray = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Visible = false, Text = "PontLAN" };
             var menu = new ContextMenuStrip();
@@ -3069,11 +3317,16 @@ if ($old -ne '') {
             statusBar.Text = statusKey == null ? (statusArgs.Length > 0 ? statusArgs[0].ToString() : "") : L.F(statusKey, statusArgs);
         }
 
+        protected override void OnZoomed()
+        {
+            if (driveLetter != null) UpdateDrive();
+        }
+
         void UpdateDrive()
         {
             bool on = letter != null;
             driveLetter.Text = on ? letter + ":" : L.T("cli_no_drive");
-            driveLetter.Font = on ? Theme.Semibold(20f) : Theme.Semibold(13f);
+            driveLetter.Font = Theme.Scaled(on ? Theme.Semibold(20f) : Theme.Semibold(13f), Theme.FontZoom(this));
             driveSub.Text = on ? "PontLAN (" + server + ")" : L.T("cli_no_drive_d");
             chipLink.Visible = on;
             chipAdmin.Visible = on && isAdmin;
@@ -3294,7 +3547,7 @@ if ($old -ne '') {
         bool AskAdminCredentials(out string account, out string password)
         {
             account = password = null;
-            using (var dlg = new AdminDialog())
+            using (var dlg = new AdminDialog(Zoom))
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return false;
                 account = dlg.AccountBox.Text.Trim();
