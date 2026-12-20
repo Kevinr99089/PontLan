@@ -144,6 +144,10 @@ Known limits, honestly:
 
 Every error shows a Windows error number. Please include it, and a screenshot of both windows, when you open an issue.
 
+## License
+
+PontLAN is released under the **MIT License**: you can use, copy, modify and share it freely, as long as the copyright notice is kept. It is provided "as is", without any warranty. See [LICENSE](LICENSE).
+
 *AI-assisted (Claude).*
 
 ---
@@ -277,5 +281,9 @@ Limites connues, en toute transparence :
 | Windows bloque la recherche Wi-Fi | Autorisez les applications de bureau à accéder à la localisation (voir *Wi-Fi direct*). |
 
 Chaque erreur affiche un numéro d'erreur Windows. Indiquez-le, avec une capture des deux fenêtres, quand vous ouvrez une issue.
+
+### Licence
+
+PontLAN est distribué sous **licence MIT** : vous pouvez l'utiliser, le copier, le modifier et le partager librement, à condition de conserver la mention de copyright. Il est fourni « tel quel », sans aucune garantie. Voir [LICENSE](LICENSE).
 
 *Assisté par IA (Claude).*
