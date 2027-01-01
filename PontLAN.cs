@@ -27,8 +27,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("PontLAN")]
 [assembly: AssemblyProduct("PontLAN")]
 [assembly: AssemblyDescription("Temporary, code-protected network drive between two PCs on the same LAN")]
-[assembly: AssemblyVersion("1.0.7.0")]
-[assembly: AssemblyFileVersion("1.0.7.0")]
+[assembly: AssemblyVersion("1.0.8.0")]
+[assembly: AssemblyFileVersion("1.0.8.0")]
 
 namespace PontLAN
 {
@@ -184,6 +184,53 @@ namespace PontLAN
     {
         public string Client;
         public int Seconds;
+    }
+
+    static class Log
+    {
+        static readonly object Gate = new object();
+        public static readonly string FilePath = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PontLAN"), "PontLAN.log");
+        static string role = "app";
+
+        public static void Init(string who)
+        {
+            role = who;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                var fi = new FileInfo(FilePath);
+                if (fi.Exists && fi.Length > 512 * 1024)
+                {
+                    string old = FilePath + ".old";
+                    if (File.Exists(old)) File.Delete(old);
+                    File.Move(FilePath, old);
+                }
+            }
+            catch { }
+            Write("==== PontLAN " + Assembly.GetExecutingAssembly().GetName().Version + " started as " + who + " | " + Environment.OSVersion.VersionString + " | " + (Environment.Is64BitProcess ? "x64" : "x86") + " ====");
+        }
+
+        public static void Write(string message)
+        {
+            try
+            {
+                lock (Gate)
+                {
+                    File.AppendAllText(FilePath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " [" + role + "] " + message + Environment.NewLine, new UTF8Encoding(false));
+                }
+            }
+            catch { }
+        }
+
+        public static void Open()
+        {
+            try
+            {
+                if (!File.Exists(FilePath)) Write("(log created)");
+                Process.Start("notepad.exe", "\"" + FilePath + "\"");
+            }
+            catch { }
+        }
     }
 
     static class Core
@@ -568,6 +615,7 @@ namespace PontLAN
             if (account.Length == 0 || string.IsNullOrEmpty(password)) return false;
             var attempts = new List<string[]>();
             int slash = account.IndexOf('\\');
+            bool msa = false;
             if (slash > 0)
             {
                 string dom = account.Substring(0, slash);
@@ -577,19 +625,28 @@ namespace PontLAN
             }
             else if (account.Contains("@"))
             {
-                attempts.Add(new[] { account, null });
+                msa = true;
                 attempts.Add(new[] { account, "MicrosoftAccount" });
+                attempts.Add(new[] { account, null });
             }
             else
             {
                 attempts.Add(new[] { account, "." });
             }
-            foreach (int logonType in new[] { 3, 2 })
+            Log.Write("Admin check: " + (msa ? "Microsoft account" : "local account") + ", " + attempts.Count + " format(s)");
+            foreach (var a in attempts)
             {
-                foreach (var a in attempts)
+                IntPtr token;
+                bool ok = Native.LogonUser(a[0], a[1], password, 3, 0, out token);
+                int err = ok ? 0 : Marshal.GetLastWin32Error();
+                if (!ok && (err == 1385 || err == 1327))
                 {
-                    IntPtr token;
-                    if (!Native.LogonUser(a[0], a[1], password, logonType, 0, out token)) continue;
+                    ok = Native.LogonUser(a[0], a[1], password, 2, 0, out token);
+                    err = ok ? 0 : Marshal.GetLastWin32Error();
+                }
+                Log.Write("Admin check format " + (a[1] ?? "(none)") + ": " + (ok ? "signed in" : "error " + err));
+                if (ok)
+                {
                     try
                     {
                         if (TokenHasAdmins(token)) return true;
@@ -600,6 +657,11 @@ namespace PontLAN
                     {
                         Native.CloseHandle(token);
                     }
+                }
+                if (err == 1909 || err == 1793 || err == 1331)
+                {
+                    reason = "fail_lockedout";
+                    return false;
                 }
             }
             return false;
@@ -722,6 +784,11 @@ namespace PontLAN
             { "badge_router", new[] { "Via router", "Via la box" } },
             { "adm_header", new[] { "Administrator access", "Accès administrateur" } },
             { "adm_warn_title", new[] { "Full rights on the server", "Tous les droits sur le serveur" } },
+            { "st_connecting", new[] { "Receiver connecting: {0}\nThe code stays valid until the connection is confirmed.", "Connexion du receveur : {0}\nLe code reste valable jusqu'à la confirmation." } },
+            { "fail_msa_hint", new[] { "Microsoft account: type its e-mail and its password (not the PIN). If you always sign in to the server with a PIN, Windows may not know this password yet: sign in once on the server with the password, then try again.", "Compte Microsoft : saisissez son e-mail et son mot de passe (pas le code PIN). Si vous ouvrez toujours la session du serveur avec un code PIN, Windows ne connaît peut-être pas encore ce mot de passe : ouvrez une fois la session du serveur avec le mot de passe, puis réessayez." } },
+            { "fail_lockedout", new[] { "Windows has temporarily locked this account after too many wrong passwords. Wait about 10 minutes, then try again.", "Windows a bloqué ce compte temporairement après trop de mauvais mots de passe. Attendez une dizaine de minutes, puis réessayez." } },
+            { "fail_locked", new[] { "Too many wrong passwords: administrator access is blocked for this transfer. The transfer itself keeps working.", "Trop de mauvais mots de passe : l'accès administrateur est bloqué pour ce transfert. Le transfert, lui, continue." } },
+            { "log_btn", new[] { "Log", "Journal" } },
             { "app_question", new[] { "What do you want to do on this PC?", "Que voulez-vous faire sur ce PC ?" } },
             { "start_server", new[] { "Share this PC  (server)", "Partager ce PC  (serveur)" } },
             { "start_client", new[] { "Connect to a PC  (receiver)", "Se connecter à un PC  (receveur)" } },
@@ -830,7 +897,7 @@ namespace PontLAN
             { "fail_badpass", new[] { "Wrong account name or password.", "Nom de compte ou mot de passe incorrect." } },
             { "fail_notadmin", new[] { "This account is not an administrator of the server.", "Ce compte n'est pas administrateur du serveur." } },
             { "fail_left", new[] { "{0} attempt(s) left.", "Encore {0} essai(s)." } },
-            { "fail_none_left", new[] { "No attempts left, the server stopped sharing.", "Plus d'essai, le serveur a arrêté le partage." } },
+            { "fail_none_left", new[] { "No attempts left: administrator access is blocked for this transfer. The transfer itself keeps working.", "Plus d'essai : l'accès administrateur est bloqué pour ce transfert. Le transfert, lui, continue." } },
 
             { "ce_badcode", new[] { "Wrong code (it changes every 5 minutes, check the server screen).", "Code incorrect (il change toutes les 5 minutes, regardez l'écran du serveur)." } },
             { "ce_notfound", new[] { "Server not found. Check the address and that both PCs are on the same network.", "Serveur introuvable. Vérifiez l'adresse et que les deux PC sont sur le même réseau." } },
@@ -1034,6 +1101,7 @@ if ($old -ne '') {
                 Application.DoEvents();
                 Thread.Sleep(50);
             }
+            Log.Write("Hotspot script: " + string.Join(" | ", output.Split('\n').Select(x => x.Trim('\r', ' ')).Where(x => x.Length > 0).Select(x => x.StartsWith("PASS=") ? "PASS=(hidden)" : x).ToArray()));
             foreach (var raw in output.Split('\n'))
             {
                 string line = raw.Trim('\r', ' ');
@@ -2431,7 +2499,7 @@ if ($old -ne '') {
     {
         Label header, whatCaption, folderCaption, codeCaption, addrCaption, addrHint, wifiCaption, wifiDesc, hotspotLabel;
         FieldBox folderBox;
-        FluentButton browseBtn, startBtn, hotspotBtn, stopBtn;
+        FluentButton browseBtn, startBtn, hotspotBtn, stopBtn, logBtn;
         Segmented bandBox;
         Toggle readOnlyBox, compressBox;
         CodeDisplay codeLabel;
@@ -2440,14 +2508,16 @@ if ($old -ne '') {
         InfoBar statusBar;
         System.Windows.Forms.Timer timer;
         string state = "Idle";
-        DateTime deadline, lastSeen, okTime, stopAt;
+        DateTime deadline, lastSeen, okTime;
         int failures, ticks;
-        string pendingStopKey, statusKey, note;
+        string statusKey, note;
         object[] statusArgs = new object[0];
         List<string[]> addresses = new List<string[]>();
         HotspotInfo hotspot;
-        bool hotspotBusy, inTick, adminMode;
-        DateTime switchTime;
+        bool hotspotBusy, inTick, adminMode, confirmDropAdmin, confirmFirst;
+        DateTime switchTime, confirmDeadline;
+        string confirmKey, confirmWho;
+        const int MaxAdminTries = 5;
 
         public ServerForm()
         {
@@ -2455,6 +2525,8 @@ if ($old -ne '') {
             Ui.Add(this, new LogoMark { Glyph = Glyphs.Share }, 28, 20, 36, 36);
             header = Ui.Add(this, new Label { Font = Theme.Semibold(15f) }, 76, 22, 500, 32);
             Ui.AddLanguage(this, 844, ApplyTexts);
+            logBtn = Ui.Add(this, new FluentButton { Glyph = "\uE8A5" }, 700, 24, 136, 34);
+            logBtn.Click += delegate { Log.Open(); };
 
             var what = Ui.Add(this, new CardPanel(), 28, 72, 440, 236);
             whatCaption = Ui.Add(what, new Label { Font = Theme.Semibold(11f) }, 20, 16, 400, 24);
@@ -2508,6 +2580,7 @@ if ($old -ne '') {
         void ApplyTexts()
         {
             Text = L.T("srv_title");
+            logBtn.Text = L.T("log_btn");
             header.Text = L.T("tile_server_title");
             whatCaption.Text = L.T("srv_card_what");
             folderCaption.Text = L.T("srv_folder");
@@ -2700,6 +2773,7 @@ if ($old -ne '') {
                 bool compressed = Core.AddShare(Core.ShareName, folder, sid, readOnly ? Core.ReadMask : Core.ChangeMask, compress);
                 Core.AddShare(Core.CtlShareName, Core.CtlDir, sid, Core.ChangeMask, false);
                 Core.OpenFirewall();
+                Log.Write("Sharing started (" + (Core.IsDriveRoot(folder) ? "drive root" : "folder") + ", read-only=" + readOnly + ", compression=" + compressed + ")");
                 note = compress && !compressed ? "st_nocompress" : null;
                 state = "Waiting";
                 RefreshAddresses();
@@ -2708,13 +2782,13 @@ if ($old -ne '') {
                 deadline = DateTime.Now.AddMinutes(Core.CodeRotateMinutes);
                 failures = 0;
                 adminMode = false;
-                pendingStopKey = null;
                 stopBtn.Enabled = true;
                 timer.Start();
                 Tick();
             }
             catch (Exception ex)
             {
+                Log.Write("Start sharing failed: " + ex.Message);
                 state = "Idle";
                 Core.Cleanup();
                 ResetUi();
@@ -2729,6 +2803,7 @@ if ($old -ne '') {
 
         void StopSharing(string messageKey)
         {
+            Log.Write("Sharing stopped: " + messageKey);
             timer.Stop();
             state = "Idle";
             SetStatus("st_stopping");
@@ -2769,22 +2844,31 @@ if ($old -ne '') {
                 HandleHotspotRequest(lines.Length > 1 ? lines[1].Trim('\r') : "5");
                 return;
             }
+            if (cmd == "READY")
+            {
+                Log.Write("Receiver confirmed the connection");
+                WriteResult("OK", "", "");
+                if (state == "Confirming") Confirm();
+                return;
+            }
             if (cmd != "ADMIN") return;
+            if (failures >= MaxAdminTries)
+            {
+                WriteResult("FAIL", "fail_locked", "0");
+                return;
+            }
             string account = lines.Length > 1 ? lines[1].Trim('\r') : "";
             string password = lines.Length > 2 ? lines[2].Trim('\r') : "";
             string reason;
             if (!Core.ValidateAdmin(account, password, out reason))
             {
                 failures++;
-                int left = 3 - failures;
+                int left = MaxAdminTries - failures;
+                Log.Write("Administrator access refused (" + reason + "), " + left + " attempt(s) left");
                 WriteResult("FAIL", reason, left.ToString());
-                if (left <= 0)
-                {
-                    pendingStopKey = "st_too_many";
-                    stopAt = DateTime.Now.AddSeconds(4);
-                }
                 return;
             }
+            Log.Write("Administrator access granted, waiting for the receiver to reconnect");
             SetStatus("st_unlocking");
             Core.EnableRemoteAdmin();
             string next = Core.NewSecret();
@@ -2797,6 +2881,7 @@ if ($old -ne '') {
         void HandleHotspotRequest(string band)
         {
             bool six = band == "6";
+            Log.Write("Receiver asks for a direct Wi-Fi at " + (six ? "6" : "5") + " GHz");
             SetStatus("st_switching", six ? "6 GHz" : "5 GHz");
             hotspotBusy = true;
             hotspotBtn.Enabled = bandBox.Enabled = false;
@@ -2811,10 +2896,12 @@ if ($old -ne '') {
                 var info = Hotspot.Start(six);
                 if (info.Error != null)
                 {
+                    Log.Write("Direct Wi-Fi failed: " + info.Error);
                     WriteResult("FAIL", info.Error, "");
                     return;
                 }
                 hotspot = info;
+                Log.Write("Direct Wi-Fi on: band " + info.Band + ", auth " + info.Auth + ", fallback=" + info.Fallback);
                 if (adminMode) Core.EnableRemoteAdmin();
                 string next = Core.NewSecret();
                 Core.SetPassword(next);
@@ -2831,6 +2918,29 @@ if ($old -ne '') {
             }
         }
 
+        void BeginConfirm(string key, string who, bool dropAdmin, bool first)
+        {
+            state = "Confirming";
+            confirmKey = key;
+            confirmWho = who;
+            confirmDropAdmin = dropAdmin;
+            confirmFirst = first;
+            confirmDeadline = DateTime.Now.AddSeconds(15);
+            lastSeen = DateTime.Now;
+            Log.Write("Session from " + who + ", waiting for the receiver to confirm");
+            SetStatus(first ? "st_connecting" : "st_unlocking", who);
+        }
+
+        void Confirm()
+        {
+            state = "Connected";
+            lastSeen = DateTime.Now;
+            BurnCode();
+            if (confirmDropAdmin) { try { Core.DropRemoteAdmin(); } catch { } }
+            Log.Write("Connection confirmed (" + confirmKey + ") from " + confirmWho);
+            SetStatus(confirmKey, confirmWho);
+        }
+
         void Tick()
         {
             if (inTick) return;
@@ -2841,11 +2951,6 @@ if ($old -ne '') {
 
         void TickCore()
         {
-            if (pendingStopKey != null)
-            {
-                if (DateTime.Now >= stopAt) StopSharing(pendingStopKey);
-                return;
-            }
             if (++ticks % 5 == 0 && state != "Idle") RefreshAddresses();
             var sessions = Core.GetSessions();
             switch (state)
@@ -2853,10 +2958,7 @@ if ($old -ne '') {
                 case "Waiting":
                     if (sessions.Count > 0)
                     {
-                        state = "Connected";
-                        lastSeen = DateTime.Now;
-                        BurnCode();
-                        SetStatus("st_connected", sessions[0].Client);
+                        BeginConfirm("st_connected", sessions[0].Client, false, true);
                     }
                     else
                     {
@@ -2888,16 +2990,35 @@ if ($old -ne '') {
                     bool isNew = sessions.Any(s => s.Seconds <= since + 2);
                     if (isNew || (since > 60 && sessions.Count > 0))
                     {
-                        state = "Connected";
-                        lastSeen = DateTime.Now;
-                        BurnCode();
-                        try { Core.DropRemoteAdmin(); } catch { }
                         adminMode = true;
-                        SetStatus("st_connected_admin", sessions[0].Client);
+                        BeginConfirm("st_connected_admin", sessions[0].Client, true, false);
                     }
                     else if (since > 60)
                     {
                         StopSharing("st_no_return");
+                    }
+                    break;
+                case "Confirming":
+                    if (sessions.Count > 0) lastSeen = DateTime.Now;
+                    HandleControlRequest();
+                    if (state != "Confirming") break;
+                    if (sessions.Count > 0 && DateTime.Now >= confirmDeadline)
+                    {
+                        Log.Write("No confirmation from the receiver, assuming an older version: connection accepted");
+                        Confirm();
+                    }
+                    else if (sessions.Count == 0 && (DateTime.Now - lastSeen).TotalSeconds > 6)
+                    {
+                        if (confirmFirst)
+                        {
+                            Log.Write("Receiver left before confirming: the code stays valid");
+                            state = "Waiting";
+                            codeLabel.Dim = false;
+                        }
+                        else if ((DateTime.Now - lastSeen).TotalSeconds > 20)
+                        {
+                            StopSharing("st_receiver_left");
+                        }
                     }
                     break;
                 case "Switching":
@@ -2907,12 +3028,8 @@ if ($old -ne '') {
                     var newer = sessions.Where(x => x.Seconds <= sw + 2).ToList();
                     if (newer.Count > 0 || (sw > 120 && sessions.Count > 0))
                     {
-                        state = "Connected";
-                        lastSeen = DateTime.Now;
-                        BurnCode();
-                        if (adminMode) { try { Core.DropRemoteAdmin(); } catch { } }
                         string who = (newer.Count > 0 ? newer[0] : sessions[0]).Client;
-                        SetStatus(adminMode ? "st_connected_admin" : "st_connected", who);
+                        BeginConfirm(adminMode ? "st_connected_admin" : "st_connected", who, adminMode, false);
                     }
                     else if (sw > 120)
                     {
@@ -3070,11 +3187,12 @@ if ($old -ne '') {
                     Ui.Pump(3500);
                     IntPtr list;
                     rc = WlanGetAvailableNetworkList(h, ref g, 0, IntPtr.Zero, out list);
-                    if (rc == 5) return 5;
-                    if (rc != 0) continue;
+                    if (rc == 5) { Log.Write("Wi-Fi scan refused by Windows (location access)"); return 5; }
+                    if (rc != 0) { Log.Write("Wi-Fi scan error " + rc); continue; }
                     try
                     {
                         int count = Marshal.ReadInt32(list);
+                        Log.Write("Wi-Fi scan: " + count + " network(s) visible");
                         for (int i = 0; i < count; i++)
                         {
                             long item = list.ToInt64() + 8 + (long)i * 628;
@@ -3090,6 +3208,7 @@ if ($old -ne '') {
                         WlanFreeMemory(list);
                     }
                 }
+                Log.Write("Wi-Fi scan: the direct Wi-Fi was not found");
                 return 1;
             }
             finally
@@ -3106,16 +3225,23 @@ if ($old -ne '') {
                 {
                     CreateNoWindow = true,
                     UseShellExecute = false,
-                    WindowStyle = ProcessWindowStyle.Hidden
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
                 };
                 using (var p = Process.Start(psi))
                 {
+                    string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
                     p.WaitForExit(20000);
-                    return p.HasExited ? p.ExitCode : -1;
+                    int code = p.HasExited ? p.ExitCode : -1;
+                    string shown = args.Contains("filename=") ? "wlan add profile (file)" : args;
+                    Log.Write("netsh " + shown + " -> " + code + " | " + string.Join(" / ", output.Split('\n').Select(x => x.Trim('\r', ' ')).Where(x => x.Length > 0).ToArray()));
+                    return code;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Log.Write("netsh failed: " + ex.Message);
                 return -1;
             }
         }
@@ -3138,6 +3264,8 @@ if ($old -ne '') {
             {
                 try { File.Delete(file); } catch { }
             }
+            if (Netsh("wlan connect name=\"" + ProfileName + "\"") == 0) return true;
+            Ui.Pump(3000);
             return Netsh("wlan connect name=\"" + ProfileName + "\"") == 0;
         }
 
@@ -3183,7 +3311,7 @@ if ($old -ne '') {
         Label header, serverCaption, addrCaption, codeCaption, driveCaption, driveLetter, driveSub;
         FieldBox addrBox, codeBox;
         Toggle asAdminBox;
-        FluentButton connectBtn, openBtn, adminBtn, disconnectBtn, directBtn;
+        FluentButton connectBtn, openBtn, adminBtn, disconnectBtn, directBtn, logBtn;
         InfoBar statusBar, hintBar;
         Chip chipLink, chipAdmin;
         NotifyIcon tray;
@@ -3199,6 +3327,8 @@ if ($old -ne '') {
             Ui.Add(this, new LogoMark { Glyph = Glyphs.MapDrive }, 28, 20, 36, 36);
             header = Ui.Add(this, new Label { Font = Theme.Semibold(15f) }, 76, 22, 500, 32);
             Ui.AddLanguage(this, 844, ApplyTexts);
+            logBtn = Ui.Add(this, new FluentButton { Glyph = "\uE8A5" }, 700, 24, 136, 34);
+            logBtn.Click += delegate { Log.Open(); };
 
             var left = Ui.Add(this, new CardPanel(), 28, 72, 440, 256);
             serverCaption = Ui.Add(left, new Label { Font = Theme.Semibold(11f) }, 20, 16, 400, 24);
@@ -3257,6 +3387,7 @@ if ($old -ne '') {
         void ApplyTexts()
         {
             Text = L.T("cli_title");
+            logBtn.Text = L.T("log_btn");
             header.Text = L.T("tile_client_title");
             serverCaption.Text = L.T("cli_card_server");
             addrCaption.Text = L.T("cli_addr");
@@ -3500,18 +3631,55 @@ if ($old -ne '') {
 
         int MapAll(string password)
         {
+            DropAll();
             int rc = 0;
+            int format = 0;
             foreach (string user in new[] { server + "\\" + Core.UserName, Core.UserName })
             {
+                format++;
                 rc = Native.WNetAddConnection2(new Native.NETRESOURCE { dwType = 1, lpLocalName = letter + ":", lpRemoteName = Unc(Core.ShareName) }, password, user, 0);
+                Log.Write("Map drive " + letter + ": to " + server + " (user format " + format + ") -> " + rc);
                 if (rc == 0)
                 {
-                    Native.WNetAddConnection2(new Native.NETRESOURCE { dwType = 1, lpRemoteName = Unc(Core.CtlShareName) }, password, user, 0);
+                    int rc2 = Native.WNetAddConnection2(new Native.NETRESOURCE { dwType = 1, lpRemoteName = Unc(Core.CtlShareName) }, password, user, 0);
+                    if (rc2 != 0) rc2 = Native.WNetAddConnection2(new Native.NETRESOURCE { dwType = 1, lpRemoteName = Unc(Core.CtlShareName) }, null, null, 0);
+                    Log.Write("Map control share -> " + rc2);
+                    if (rc2 != 0)
+                    {
+                        DropAll();
+                        return rc2;
+                    }
                     return 0;
                 }
                 if (rc != 1326 && rc != 86) break;
             }
             return rc;
+        }
+
+        static bool Transient(int rc)
+        {
+            return rc == 53 || rc == 64 || rc == 67 || rc == 71 || rc == 1219 || rc == 1231 || rc == 1232 || rc == 1203 || rc == 59 || rc == 121;
+        }
+
+        int MapWithRetry(string password)
+        {
+            int rc = 0;
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                rc = MapAll(password);
+                if (rc == 0) return 0;
+                bool retry = Transient(rc) || (rc == 1326 && attempt == 1);
+                if (!retry) break;
+                Log.Write("Retrying the connection (attempt " + (attempt + 1) + ")");
+                Ui.Pump(1500);
+            }
+            return rc;
+        }
+
+        void SendReady()
+        {
+            var a = SendCtl("READY\n", 8);
+            Log.Write("Confirmation sent to the server -> " + (a == null ? "no answer (older server?)" : a[0]));
         }
 
         void DropAll()
@@ -3572,16 +3740,19 @@ if ($old -ne '') {
             Cursor = Cursors.WaitCursor;
             Application.DoEvents();
             SetLabel();
-            int rc = MapAll(code);
+            Log.Write("Connecting to " + server);
+            int rc = MapWithRetry(code);
             Cursor = Cursors.Default;
             if (rc != 0)
             {
+                Log.Write("Connection failed: " + rc);
                 RemoveLabel();
                 letter = null;
                 connectBtn.Enabled = true;
                 SetRawStatus(ErrorText(rc));
                 return;
             }
+            SendReady();
             codeBox.Box.Text = "";
             isAdmin = false;
             RegisterContextMenu(letter);
@@ -3714,9 +3885,12 @@ if ($old -ne '') {
                 }
                 if (answer.Length < 2 || answer[0] != "OK")
                 {
-                    string why = L.T(answer.Length > 1 ? answer[1] : "fail_badpass");
+                    string reasonKey = answer.Length > 1 ? answer[1] : "fail_badpass";
+                    Log.Write("Administrator access refused: " + reasonKey);
+                    string why = L.T(reasonKey);
+                    if (reasonKey == "fail_badpass" && account.Contains("@")) why += "\n" + L.T("fail_msa_hint");
                     int left;
-                    if (answer.Length > 2 && int.TryParse(answer[2], out left))
+                    if (reasonKey != "fail_locked" && answer.Length > 2 && int.TryParse(answer[2], out left))
                     {
                         why += " " + (left > 0 ? L.F("fail_left", left) : L.T("fail_none_left"));
                     }
@@ -3728,10 +3902,13 @@ if ($old -ne '') {
                 DropAll();
                 if (!Remap(answer[1]))
                 {
+                    Log.Write("Reconnection with administrator rights failed");
                     Disconnect();
                     SetStatus("cst_reconnect_failed", L.T("dw_lost"));
                     return;
                 }
+                SendReady();
+                Log.Write("Connected with administrator rights");
                 isAdmin = true;
                 SetStatus("cst_connected_admin", letter);
                 tray.ShowBalloonTip(6000, L.T("tray_admin_title"), L.F("tray_admin_text", letter), ToolTipIcon.Warning);
@@ -3767,6 +3944,7 @@ if ($old -ne '') {
                 foreach (string band in new[] { "6", "5" })
                 {
                     SetStatus("cst_dw_asking", band + " GHz");
+                    Log.Write("Asking the server for a direct Wi-Fi at " + band + " GHz");
                     string[] a = SendCtl("HOTSPOT\n" + band, 90);
                     if (a == null)
                     {
@@ -3780,6 +3958,7 @@ if ($old -ne '') {
                         break;
                     }
                     string pw = a[1], ssid = a[2], pass = a[3], got = a[4], auth = a[5];
+                    Log.Write("Server created the direct Wi-Fi: " + got + " GHz, auth " + auth + (a.Length > 6 && a[6] == "1" ? ", 6 GHz refused by the server" : ""));
                     SetStatus("cst_dw_looking", ssid, got + " GHz");
                     int seen = Wlan.WaitForSsid(ssid, 20);
                     if (seen == 5)
@@ -3796,13 +3975,17 @@ if ($old -ne '') {
                     SetStatus("cst_dw_joining", ssid);
                     DropAll();
                     mapped = false;
-                    if (Wlan.Join(ssid, pass, auth == "2") && Wlan.WaitForIp(true, 45))
+                    bool joined = Wlan.Join(ssid, pass, auth == "2") && Wlan.WaitForIp(true, 45);
+                    Log.Write("Join the direct Wi-Fi -> " + (joined ? "connected" : "failed"));
+                    if (joined)
                     {
                         RemoveLabel();
                         server = "192.168.137.1";
                         SetLabel();
                         if (Remap(pw))
                         {
+                            SendReady();
+                            Log.Write("Connected through direct Wi-Fi " + got + " GHz");
                             mapped = true;
                             direct = true;
                             directBand = got;
@@ -3820,6 +4003,7 @@ if ($old -ne '') {
                     server = boxIp;
                     SetLabel();
                     mapped = Remap(pw);
+                    if (mapped) SendReady();
                     if (!mapped)
                     {
                         failure = L.T("dw_lost");
@@ -3895,6 +4079,7 @@ if ($old -ne '') {
             }
             if (mode == "--server")
             {
+                if (Core.IsAdmin()) Log.Init("server");
                 if (!Core.IsAdmin())
                 {
                     try
@@ -3921,6 +4106,7 @@ if ($old -ne '') {
             }
             else if (mode == "--client")
             {
+                Log.Init("receiver");
                 Application.Run(new ClientForm());
             }
         }
